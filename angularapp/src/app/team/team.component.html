@@ -1,39 +1,62 @@
-<ul>
-    <li *ngFor="let team of teams" id="list">
-      {{ team.name }} (Budget: {{ team.maximumBudget }})
-      <button (click)="onEditTeam(team)">Edit</button>
-      <button (click)="onDeleteTeam(team.id)">Delete</button>
-    </li>
-  </ul>
-  
-  <div>
-    <h2>Create New Team</h2>
-    <form (ngSubmit)="createTeam()" #createTeamForm="ngForm" novalidate>
-      <label for="teamName">Team Name:</label>
-      <input type="text" id="teamName" [(ngModel)]="newTeam.name" name="teamName" [ngModelOptions]="{standalone: true}" required #teamnameNgModel="ngModel" >
-      <!-- <div *ngIf="teamnameNgModel.invalid && (teamnameNgModel.dirty || teamnameNgModel.touched)"
-         class="error-message">TeamName is required</div> -->
-  
-      <label for="maximumBudget">Maximum Budget:</label>
-      <input type="number" id="maximumBudget" [(ngModel)]="newTeam.maximumBudget" name="maximumBudget" required>
-      <div id="status">MaximumBudget Status: {{ maxBidStatus }}</div> <!-- Display the bidding price status -->
-  
-      <button id="createTeam" type="submit" [disabled]="createTeamForm.invalid">Create</button>
-    </form>
+<section class="card">
+  <h2>Teams</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th class="number">Budget</th>
+          <th class="number">Left to spend</th>
+          <th class="number">Players</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (team of teams(); track team.id) {
+          <tr>
+            <td>{{ team.name }}</td>
+            <td class="number">{{ team.maximumBudget | number }}</td>
+            <td class="number">{{ team.remainingBudget | number }}</td>
+            <td class="number">{{ team.playerCount }}</td>
+            <td class="actions">
+              <button type="button" class="secondary" (click)="edit(team)">Edit</button>
+              <button type="button" class="secondary" (click)="delete(team)">Delete</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="muted">No teams yet.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
   </div>
-  
-  <!-- Edit Team Form -->
-  <div *ngIf="editedTeam">
-    <h2>Edit Team</h2>
-    <form (ngSubmit)="onSaveEditedTeam()">
-      <label for="editTeamName">Team Name:</label>
-      <input type="text" id="editTeamName" [(ngModel)]="editedTeam.name" name="editTeamName" required>
-  
-      <label for="editMaximumBudget">Maximum Budget:</label>
-      <input type="number" id="editMaximumBudget" [(ngModel)]="editedTeam.maximumBudget" name="editMaximumBudget" required>
-  
-      <button type="submit">Save</button>
-      <button type="button" (click)="onCancelEditTeam()">Cancel</button>
-    </form>
-  </div>
-  
+
+  <h3>{{ editingId() === null ? 'Add a team' : 'Edit team' }}</h3>
+  <form #form="ngForm" class="inline" (ngSubmit)="save()">
+    <label>
+      Team name
+      <input name="teamName" [(ngModel)]="name" required maxlength="100" />
+    </label>
+    <label>
+      Maximum budget
+      <input
+        name="maximumBudget"
+        type="number"
+        [(ngModel)]="maximumBudget"
+        required
+        min="1"
+        step="any"
+      />
+    </label>
+    <button type="submit" [disabled]="form.invalid">
+      {{ editingId() === null ? 'Add' : 'Save' }}
+    </button>
+    @if (editingId() !== null) {
+      <button type="button" class="secondary" (click)="clearForm()">Cancel</button>
+    }
+  </form>
+  @if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  }
+</section>

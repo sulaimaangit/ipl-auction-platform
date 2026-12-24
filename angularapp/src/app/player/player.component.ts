@@ -1,54 +1,80 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
-import { Player } from 'src/models/player.model';
- 
+import { DecimalPipe } from '@angular/common';
+import { Component, inject, input, output, signal, viewChild } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
+
+import { CATEGORIES, Player } from '../../models/player.model';
+import { errorMessage } from '../api';
+import { AdminService } from '../services/admin.service';
+
 @Component({
   selector: 'app-player',
+  imports: [FormsModule, DecimalPipe],
   templateUrl: './player.component.html',
-  styleUrls: ['./player.component.css']
 })
 export class PlayerComponent {
-  @Input() players: Player[] = [];
-  @Input() editedPlayer: Player | null = null;
-  @Output() editPlayerEvent = new EventEmitter<Player>();
-  @Output() saveEditedPlayerEvent = new EventEmitter<void>();
-  @Output() cancelEditPlayerEvent = new EventEmitter<void>();
-  @Output() deletePlayerEvent = new EventEmitter<number>();
-  @Output() createPlayerEvent = new EventEmitter<Player>(); 
- 
-  newPlayer: Player = { name: '', age: 0, category: '', biddingPrice: 0 }; 
- 
- 
-  get biddingPriceStatus(): string {
- 
-    if(this.newPlayer.biddingPrice == 0){
-      return "0";
-    } else if (this.newPlayer.biddingPrice && this.newPlayer.biddingPrice < 1000) {
-      return 'Too Low';
-    } else if (this.newPlayer.biddingPrice && this.newPlayer.biddingPrice < 5000) {
-      return 'Low';
-    } else {
-      return 'Good bidding';
+  private readonly adminService = inject(AdminService);
+
+  readonly players = input.required<Player[]>();
+  readonly changed = output();
+
+  private readonly form = viewChild.required(NgForm);
+
+  protected readonly categories = CATEGORIES;
+
+  /** The player being edited, or null when the form creates a new one. */
+  protected readonly editingId = signal<number | null>(null);
+  protected readonly name = signal('');
+  protected readonly age = signal<number | null>(null);
+  protected readonly category = signal('');
+  protected readonly biddingPrice = signal<number | null>(null);
+  protected readonly error = signal('');
+
+  protected edit(player: Player): void {
+    this.editingId.set(player.id);
+    this.name.set(player.name);
+    this.age.set(player.age);
+    this.category.set(player.category);
+    this.biddingPrice.set(player.biddingPrice);
+    this.error.set('');
+  }
+
+  protected clearForm(): void {
+    this.editingId.set(null);
+    this.name.set('');
+    this.age.set(null);
+    this.category.set('');
+    this.biddingPrice.set(null);
+    this.error.set('');
+    // Otherwise the emptied fields are marked as mistakes.
+    this.form().control.markAsUntouched();
+  }
+
+  protected save(): void {
+    const age = this.age();
+    const biddingPrice = this.biddingPrice();
+    if (age === null || biddingPrice === null) {
+      return;
     }
+    const player = { name: this.name(), age, category: this.category(), biddingPrice };
+    this.adminService.savePlayer(this.editingId(), player).subscribe({
+      next: () => {
+        this.clearForm();
+        this.changed.emit();
+      },
+      error: (error) => this.error.set(errorMessage(error)),
+    });
   }
- 
-  onEditPlayer(player: Player): void {
-    this.editPlayerEvent.emit(player);
-  }
- 
-  onSaveEditedPlayer(): void {
-    this.saveEditedPlayerEvent.emit();
-  }
- 
-  onCancelEditPlayer(): void {
-    this.cancelEditPlayerEvent.emit();
-  }
- 
-  onDeletePlayer(playerId: number): void {
-    this.deletePlayerEvent.emit(playerId);
-  }
- 
-  createPlayer(): void {
-    this.createPlayerEvent.emit(this.newPlayer); 
-    this.newPlayer = { name: '', age: 0, category: '', biddingPrice: 0 }; 
+
+  protected delete(player: Player): void {
+    if (!confirm(`Delete ${player.name}?`)) {
+      return;
+    }
+    this.adminService.deletePlayer(player.id).subscribe({
+      next: () => {
+        this.clearForm();
+        this.changed.emit();
+      },
+      error: (error) => this.error.set(errorMessage(error)),
+    });
   }
 }

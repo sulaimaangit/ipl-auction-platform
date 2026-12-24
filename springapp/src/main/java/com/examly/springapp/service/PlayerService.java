@@ -2,16 +2,18 @@ package com.examly.springapp.service;
 
 import java.util.List;
 
-import com.examly.springapp.entity.Player;
+import com.examly.springapp.dto.PlayerRequest;
+import com.examly.springapp.dto.PlayerResponse;
 
 public interface PlayerService {
-    
-    //CRUD
-    public Player addPlayer(Player player);
-    public Player updatePlayer(Player player, long playerId);
-    public List<Player> getAllPlayer();
-    public Player getPlayerById(long playerId);
-    public boolean deletePlayerById(long playerId);
 
+    PlayerResponse addPlayer(PlayerRequest request);
 
+    PlayerResponse updatePlayer(PlayerRequest request, Long playerId);
+
+    List<PlayerResponse> getAllPlayer();
+
+    PlayerResponse getPlayerById(Long playerId);
+
+    void deletePlayerById(Long playerId);
 }

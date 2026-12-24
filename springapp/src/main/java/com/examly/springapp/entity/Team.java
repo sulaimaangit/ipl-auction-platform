@@ -1,16 +1,12 @@
 package com.examly.springapp.entity;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.math.BigDecimal;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-
-import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.OneToMany;
 
 @Entity
 public class Team {
@@ -18,32 +14,22 @@ public class Team {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
     private String name;
-    private double maximumBudget;
 
-    @JsonIgnore
-    @OneToMany(mappedBy = "team", cascade = CascadeType.ALL)
-    private List<Player> players = new ArrayList<Player>();
+    @Column(precision = 14, scale = 2)
+    private BigDecimal maximumBudget;
 
-    public Team() {
+    protected Team() {
     }
 
-    public Team(long id, String name, double maximumBudget) {
-        this.id = id;
+    public Team(String name, BigDecimal maximumBudget) {
         this.name = name;
         this.maximumBudget = maximumBudget;
     }
 
-    public Team(List<Player> players) {
-        this.players = players;
-    }
-
-    public long getId() {
+    public Long getId() {
         return id;
-    }
-
-    public void setId(long id) {
-        this.id = id;
     }
 
     public String getName() {
@@ -54,20 +40,11 @@ public class Team {
         this.name = name;
     }
 
-    public double getMaximumBudget() {
+    public BigDecimal getMaximumBudget() {
         return maximumBudget;
     }
 
-    public void setMaximumBudget(double maximumBudget) {
+    public void setMaximumBudget(BigDecimal maximumBudget) {
         this.maximumBudget = maximumBudget;
     }
-
-    public List<Player> getPlayers() {
-        return players;
-    }
-
-    public void setPlayers(List<Player> players) {
-        this.players = players;
-    }
-
 }

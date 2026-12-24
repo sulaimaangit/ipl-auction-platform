@@ -1,48 +1,51 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http'
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Team } from 'src/models/team.model';
-import { Player } from 'src/models/player.model';
 
-@Injectable({
-  providedIn: 'root'
-})
+import { Player, PlayerDetails } from '../../models/player.model';
+import { Team, TeamDetails } from '../../models/team.model';
+import { Role, User } from '../../models/user.model';
+import { API_URL } from '../api';
+
+@Injectable({ providedIn: 'root' })
 export class AdminService {
+  private readonly http = inject(HttpClient);
 
-    public baseUrl="https://ide-bcefcbccbedfab314820188eabbabbffour.premiumproject.examly.io/proxy/8080/"
-
-  constructor(private httpClient:HttpClient) { }
-
-  public getTeams():Observable<Team[]>{
-    return this.httpClient.get<Team[]>(this.baseUrl+'/api/team');
+  getTeams(): Observable<Team[]> {
+    return this.http.get<Team[]>(`${API_URL}/team`);
   }
 
-  public createTeam(team:Team):Observable<any>{
-    return this.httpClient.post(this.baseUrl+"/api/team",team);
+  /** Creates the team when there is no id yet. */
+  saveTeam(id: number | null, team: TeamDetails): Observable<Team> {
+    return id === null
+      ? this.http.post<Team>(`${API_URL}/team`, team)
+      : this.http.put<Team>(`${API_URL}/team/${id}`, team);
   }
 
-  public updateTeam(teamId:number, team:Team):Observable<any>{
-    return this.httpClient.put(this.baseUrl+"/api/team/"+teamId,team);
+  deleteTeam(id: number): Observable<void> {
+    return this.http.delete<void>(`${API_URL}/team/${id}`);
   }
 
-  public deleteTeam(teamId:number):Observable<any>{
-    return this.httpClient.delete(this.baseUrl+"/api/team/"+teamId);
+  getPlayers(): Observable<Player[]> {
+    return this.http.get<Player[]>(`${API_URL}/player`);
   }
 
-  public getPlayers():Observable<any>{
-    return this.httpClient.get(this.baseUrl+"/api/player");
+  /** Creates the player when there is no id yet. */
+  savePlayer(id: number | null, player: PlayerDetails): Observable<Player> {
+    return id === null
+      ? this.http.post<Player>(`${API_URL}/player`, player)
+      : this.http.put<Player>(`${API_URL}/player/${id}`, player);
   }
 
-  public createPlayer(player:Player):Observable<any>{
-    return this.httpClient.post(this.baseUrl+"/api/player",player);
+  deletePlayer(id: number): Observable<void> {
+    return this.http.delete<void>(`${API_URL}/player/${id}`);
   }
 
-  public updatePlayer(playerId:number, player:Player):Observable<any>{
-    return this.httpClient.put(this.baseUrl+"/api/player/"+playerId,player);
+  getUsers(): Observable<User[]> {
+    return this.http.get<User[]>(`${API_URL}/user`);
   }
 
-  public deletePlayer(playerId:number):Observable<any>{
-    return this.httpClient.delete(this.baseUrl+"/api/player/"+playerId);
+  updateAccess(userId: number, role: Role, teamId: number | null): Observable<User> {
+    return this.http.put<User>(`${API_URL}/user/${userId}/access`, { role, teamId });
   }
-
 }

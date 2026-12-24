@@ -1,0 +1,14 @@
+# Build output
+target/
+node_modules/
+dist/
+
+# Local settings and passwords
+.env
+
+# IDE and OS files
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

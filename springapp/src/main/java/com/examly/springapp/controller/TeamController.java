@@ -1,9 +1,8 @@
 package com.examly.springapp.controller;
 
-import org.springframework.beans.factory.annotation.Autowired;
+import java.util.List;
+
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -11,54 +10,48 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import com.examly.springapp.entity.Team;
+
+import com.examly.springapp.dto.TeamRequest;
+import com.examly.springapp.dto.TeamResponse;
 import com.examly.springapp.service.TeamService;
 
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/team")
-// @CrossOrigin( origins = "https://8081-fefbfafaaeabd311579308baedcbcbaefadone.premiumproject.examly.io/")
-@CrossOrigin(origins = "*",allowedHeaders = "*")
 public class TeamController {
-    
-    @Autowired
-    private TeamService teamService;
 
-    @CrossOrigin(origins = "*",allowedHeaders = "*")
+    private final TeamService teamService;
+
+    public TeamController(TeamService teamService) {
+        this.teamService = teamService;
+    }
+
     @PostMapping
-    public ResponseEntity<?> addTeam(@RequestBody Team team){
-        return ResponseEntity.status(HttpStatus.OK).body(teamService.addTeam(team));
+    public TeamResponse addTeam(@Valid @RequestBody TeamRequest request) {
+        return teamService.addTeam(request);
     }
 
-    @CrossOrigin(origins = "*",allowedHeaders = "*")
     @PutMapping("/{teamId}")
-    public ResponseEntity<?> updateTeamById(@PathVariable long teamId, @RequestBody Team team){
-        return ResponseEntity.status(HttpStatus.OK).body(teamService.updateTeam(teamId, team));
+    public TeamResponse updateTeamById(@PathVariable Long teamId, @Valid @RequestBody TeamRequest request) {
+        return teamService.updateTeam(teamId, request);
     }
 
-    @CrossOrigin(origins = "*",allowedHeaders = "*")
     @GetMapping
-    public ResponseEntity<?> getAllTeam(){
-        return ResponseEntity.status(HttpStatus.OK).body(teamService.getAllTeam());
+    public List<TeamResponse> getAllTeam() {
+        return teamService.getAllTeam();
     }
 
-    @CrossOrigin(origins = "*",allowedHeaders = "*")
     @GetMapping("/{teamId}")
-    public ResponseEntity<?> getTeamById(@PathVariable long teamId){
-        Team t = teamService.getTeamByTeamID(teamId);
-        if(t==null){
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Team not found");
-        }
-        else{
-            return ResponseEntity.status(HttpStatus.OK).body(t);
-        }
-
+    public TeamResponse getTeamById(@PathVariable Long teamId) {
+        return teamService.getTeamByTeamID(teamId);
     }
 
-    @CrossOrigin(origins = "*",allowedHeaders = "*")
     @DeleteMapping("/{teamId}")
-    public ResponseEntity<?> deleteTeamById(@PathVariable long teamId){
-       return ResponseEntity.status(HttpStatus.OK).body(teamService.deleteByTeamId(teamId));
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteTeamById(@PathVariable Long teamId) {
+        teamService.deleteByTeamId(teamId);
     }
 }

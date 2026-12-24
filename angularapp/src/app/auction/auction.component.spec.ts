@@ -1,0 +1,174 @@
+import { signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Subject, of, throwError } from 'rxjs';
+import { HttpErrorResponse } from '@angular/common/http';
+
+import { Auction, CurrentAuction } from '../../models/auction.model';
+import { Team } from '../../models/team.model';
+import { Role, User } from '../../models/user.model';
+import { AdminService } from '../services/admin.service';
+import { AuctionService } from '../services/auction.service';
+import { AuthService } from '../services/auth.service';
+import { OrganizerService } from '../services/organizer.service';
+import { AuctionComponent } from './auction.component';
+
+const RCB: Team = {
+  id: 1,
+  name: 'RCB',
+  maximumBudget: 5000,
+  spent: 0,
+  remainingBudget: 5000,
+  playerCount: 0,
+};
+
+const LIVE: Auction = {
+  id: 10,
+  status: 'LIVE',
+  player: {
+    id: 5,
+    name: 'Virat',
+    age: 32,
+    category: 'Batsman',
+    biddingPrice: 1000,
+    sold: false,
+    soldPrice: null,
+    teamId: null,
+    teamName: null,
+  },
+  startingPrice: 1000,
+  currentPrice: null,
+  highestTeamId: null,
+  highestTeamName: null,
+  minimumNextBid: 1000,
+  startedAt: '2030-01-01T00:00:00Z',
+  endsAt: '2030-01-01T00:01:00Z',
+  closedAt: null,
+  bids: [],
+};
+
+describe('AuctionComponent', () => {
+  let updates: Subject<CurrentAuction | null>;
+  let fixture: ComponentFixture<AuctionComponent>;
+  const auctionService = { watch: vi.fn(), placeBid: vi.fn(), start: vi.fn(), close: vi.fn() };
+
+  function open(role: Role, teamId: number | null = null): void {
+    const user: User = { id: 1, username: 'virat', role, teamId, teamName: null };
+    updates = new Subject();
+    auctionService.watch.mockReturnValue(updates);
+    auctionService.placeBid.mockReset().mockReturnValue(of(LIVE));
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AuctionService, useValue: auctionService },
+        { provide: AdminService, useValue: { getTeams: () => of([RCB]) } },
+        { provide: OrganizerService, useValue: { getUnsoldPlayers: () => of([LIVE.player]) } },
+        {
+          provide: AuthService,
+          useValue: { user: signal(user), hasRole: (...roles: Role[]) => roles.includes(role) },
+        },
+      ],
+    });
+    fixture = TestBed.createComponent(AuctionComponent);
+  }
+
+  async function receive(change: Partial<Auction> | null, serverTime = '2030-01-01T00:00:00Z') {
+    updates.next({ auction: change && { ...LIVE, ...change }, serverTime });
+    await fixture.whenStable();
+  }
+
+  const text = () => (fixture.nativeElement as HTMLElement).textContent;
+  const button = (label: string) =>
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((candidate) =>
+      candidate.textContent.trim().startsWith(label),
+    );
+
+  it('counts down by the server clock, not the computer clock', async () => {
+    open('BIDDER', RCB.id);
+    await receive({}, '2030-01-01T00:00:18Z');
+    expect(text()).toContain('42s');
+  });
+
+  it('lets a bidder with a team bid the minimum', async () => {
+    open('BIDDER', RCB.id);
+    await receive({});
+    expect(button('Bid 1,000')?.disabled).toBe(false);
+    button('Bid')?.click();
+    expect(auctionService.placeBid).toHaveBeenCalledWith(10, 1000);
+    expect(button('Sell now')).toBeUndefined();
+  });
+
+  it('never raises the bid by itself when someone else bids', async () => {
+    open('BIDDER', RCB.id);
+    await receive({});
+    await receive({
+      currentPrice: 1000,
+      highestTeamId: 2,
+      highestTeamName: 'CSK',
+      minimumNextBid: 1100,
+    });
+
+    expect(button('Bid 1,000')?.disabled).toBe(true);
+    button('Raise to 1,100')?.click();
+    await fixture.whenStable();
+    expect(button('Bid 1,100')?.disabled).toBe(false);
+  });
+
+  it('does not let a team outbid itself or its budget', async () => {
+    open('BIDDER', RCB.id);
+    await receive({ currentPrice: 1000, highestTeamId: RCB.id, highestTeamName: 'RCB' });
+    expect(text()).toContain('Your team has the highest bid');
+    expect(button('Bid')).toBeUndefined();
+
+    await receive({ id: 11, minimumNextBid: 6000 });
+    expect(text()).toContain('more than your team has left');
+    expect(button('Bid 6,000')?.disabled).toBe(true);
+  });
+
+  it('tells bidders without a team what to do', async () => {
+    open('BIDDER');
+    await receive({});
+    expect(text()).toContain('ask an admin');
+    expect(button('Bid')).toBeUndefined();
+  });
+
+  it('shows why a bid was rejected', async () => {
+    open('BIDDER', RCB.id);
+    await receive({});
+    auctionService.placeBid.mockReturnValue(
+      throwError(
+        () => new HttpErrorResponse({ status: 409, error: { detail: 'Bidding has closed.' } }),
+      ),
+    );
+    button('Bid')?.click();
+    await fixture.whenStable();
+    expect(text()).toContain('Bidding has closed.');
+  });
+
+  it('lets staff run auctions but not bid', async () => {
+    open('ORGANIZER');
+    await receive(null);
+    expect(button('Start auction')).toBeDefined();
+
+    await receive({});
+    expect(button('Close as unsold')).toBeDefined();
+    expect(button('Start auction')).toBeUndefined();
+    expect(button('Bid')).toBeUndefined();
+
+    await receive({
+      status: 'SOLD',
+      currentPrice: 1500,
+      highestTeamName: 'RCB',
+      minimumNextBid: null,
+    });
+    expect(text()).toContain('Sold to RCB for 1,500');
+    expect(button('Start auction')).toBeDefined();
+  });
+
+  it('says so when the connection drops', async () => {
+    open('BIDDER');
+    updates.next(null);
+    await fixture.whenStable();
+    expect(text()).toContain('Reconnecting');
+    await receive(null);
+    expect(text()).not.toContain('Reconnecting');
+  });
+});

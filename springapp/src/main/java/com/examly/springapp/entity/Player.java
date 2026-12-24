@@ -1,6 +1,10 @@
 package com.examly.springapp.entity;
 
+import java.math.BigDecimal;
+
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -13,86 +17,80 @@ public class Player {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
     private String name;
-    private String age;
+    private Integer age;
     private String category;
-    private double biddingPrice;
+
+    /** The base price: what bidding starts at. */
+    @Column(precision = 14, scale = 2)
+    private BigDecimal biddingPrice;
+
     private boolean sold;
 
-    @ManyToOne
+    /** What the team paid; null while the player is unsold. */
+    @Column(precision = 14, scale = 2)
+    private BigDecimal soldPrice;
+
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "team_id")
     private Team team;
 
-    public Player() {
+    protected Player() {
     }
 
-    public Player(Long id, String name, String age, String category, double biddingPrice, boolean sold) {
-        this.id = id;
+    public Player(String name, Integer age, String category, BigDecimal biddingPrice) {
+        update(name, age, category, biddingPrice);
+    }
+
+    public final void update(String name, Integer age, String category, BigDecimal biddingPrice) {
         this.name = name;
         this.age = age;
         this.category = category;
         this.biddingPrice = biddingPrice;
-        this.sold = sold;
     }
 
-    public Player(Team team) {
+    public void sellTo(Team team, BigDecimal price) {
         this.team = team;
+        this.soldPrice = price;
+        this.sold = true;
+    }
+
+    public void release() {
+        this.team = null;
+        this.soldPrice = null;
+        this.sold = false;
     }
 
     public Long getId() {
         return id;
     }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
-
     public String getName() {
         return name;
     }
 
-    public void setName(String name) {
-        this.name = name;
-    }
-
-    public String getAge() {
+    public Integer getAge() {
         return age;
-    }
-
-    public void setAge(String age) {
-        this.age = age;
     }
 
     public String getCategory() {
         return category;
     }
 
-    public void setCategory(String category) {
-        this.category = category;
-    }
-
-    public double getBiddingPrice() {
+    public BigDecimal getBiddingPrice() {
         return biddingPrice;
-    }
-
-    public void setBiddingPrice(double biddingPrice) {
-        this.biddingPrice = biddingPrice;
     }
 
     public boolean isSold() {
         return sold;
     }
 
-    public void setSold(boolean sold) {
-        this.sold = sold;
+    public BigDecimal getSoldPrice() {
+        return soldPrice;
     }
 
     public Team getTeam() {
         return team;
     }
-
-    public void setTeam(Team team) {
-        this.team = team;
-    }
-
 }

@@ -1,67 +1,63 @@
-import { ComponentFixture, TestBed, async, fakeAsync, tick } from '@angular/core/testing';
-import { HttpClientModule } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router, provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
 
-import { RegistrationComponent } from './registration.component';
-import { FormsModule } from '@angular/forms';
-import { RouterTestingModule } from '@angular/router/testing';
 import { AuthService } from '../services/auth.service';
-import { of } from 'rxjs';
-import { Router } from '@angular/router'; // Import Router
-import { DebugElement } from '@angular/core';
-import { By } from '@angular/platform-browser';
-
+import { RegistrationComponent } from './registration.component';
 
 describe('RegistrationComponent', () => {
-  let component: RegistrationComponent;
   let fixture: ComponentFixture<RegistrationComponent>;
-  let authService: AuthService;
-  let debugElement: DebugElement;
+  const register = vi.fn();
 
-  beforeEach(async(() => {
+  beforeEach(async () => {
+    register.mockReset().mockReturnValue(of({}));
     TestBed.configureTestingModule({
-      imports: [FormsModule, HttpClientModule, RouterTestingModule],
-      declarations: [RegistrationComponent],
-      providers: [AuthService]
-    }).compileComponents();
-  }));
-
-
-  beforeEach(() => {
+      providers: [provideRouter([]), { provide: AuthService, useValue: { register } }],
+    });
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     fixture = TestBed.createComponent(RegistrationComponent);
-    component = fixture.componentInstance;
-    authService = TestBed.inject(AuthService);
-    fixture.detectChanges();
-    debugElement = fixture.debugElement;
-
+    await fixture.whenStable();
   });
 
-  fit('Frontend_day31_should show username required error message on register page', fakeAsync(() => {
-    const usernameInput = debugElement.query(By.css('#username'));
-    usernameInput.nativeElement.value = ''; // Set an empty value
-    usernameInput.nativeElement.dispatchEvent(new Event('input')); // Trigger input event
-    fixture.detectChanges();
+  const page = () => fixture.nativeElement as HTMLElement;
+  const submit = () => page().querySelector<HTMLButtonElement>('button[type=submit]')!;
 
-    tick(); // Advance time to handle async operations
+  async function fill(values: Record<string, string>): Promise<void> {
+    for (const [id, value] of Object.entries(values)) {
+      const input = page().querySelector<HTMLInputElement>(`#${id}`)!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+    await fixture.whenStable();
+  }
 
-    const errorMessage = debugElement.query(By.css('.error-message'));
-    // console.log(errorMessage);
+  it('registers with valid details', async () => {
+    await fill({ username: 'virat', password: 'Test@1234', confirmPassword: 'Test@1234' });
+    submit().click();
+    expect(register).toHaveBeenCalledWith('virat', 'Test@1234');
+  });
 
+  it.each([
+    [{ username: 'v', password: 'Test@1234', confirmPassword: 'Test@1234' }, 'Username must be'],
+    [{ username: 'virat', password: 'password', confirmPassword: 'password' }, 'Password must be'],
+    [{ username: 'virat', password: 'Test@1234', confirmPassword: 'Test@123' }, 'do not match'],
+  ])('explains what is wrong with %o', async (values, message) => {
+    await fill(values);
+    expect(page().textContent).toContain(message);
+    expect(submit().disabled).toBe(true);
+  });
 
-    expect(errorMessage.nativeElement.textContent).toContain('Username is required');
-  }));
-
-  fit('Frontend_day31_should show password required error message on register page', fakeAsync(() => {
-    const passwordInput = debugElement.query(By.css('#password'));
-    passwordInput.nativeElement.value = ''; // Set an empty value
-    passwordInput.nativeElement.dispatchEvent(new Event('input')); // Trigger input event
-    fixture.detectChanges();
-
-    tick(); // Advance time to handle async operations
-
-    const errorMessage = debugElement.query(By.css('.error-message'));
-
-    expect(errorMessage.nativeElement.textContent).toContain('Password is required');
-  }));
-
-
+  it('shows when the username is taken', async () => {
+    register.mockReturnValue(
+      throwError(
+        () => new HttpErrorResponse({ status: 409, error: { detail: 'That username is taken.' } }),
+      ),
+    );
+    await fill({ username: 'virat', password: 'Test@1234', confirmPassword: 'Test@1234' });
+    submit().click();
+    await fixture.whenStable();
+    expect(page().textContent).toContain('That username is taken.');
+    expect(submit().disabled).toBe(false);
+  });
 });

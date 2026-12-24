@@ -1,58 +1,126 @@
-<div class="nav-container">
-    <div class="logo">
-        <a routerLink="/" style="cursor: pointer;">IPL Bidding App</a>
+<main>
+  <h1>Organizer Panel</h1>
+  @if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  }
+
+  <section class="card">
+    <h2>Unsold Players</h2>
+    <label>
+      Filter by category
+      <select [ngModel]="category()" (ngModelChange)="filterBy($event)">
+        @for (option of categories; track option) {
+          <option [value]="option">{{ option }}</option>
+        }
+      </select>
+    </label>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th>Category</th>
+            <th class="number">Base price</th>
+            <th>Auction</th>
+            <th>Or sell at base price</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (player of unsoldPlayers(); track player.id) {
+            <tr>
+              <td>{{ player.name }} ({{ player.age }})</td>
+              <td>{{ player.category }}</td>
+              <td class="number">{{ player.biddingPrice | number }}</td>
+              <td>
+                <button type="button" (click)="startAuction(player)">Start auction</button>
+              </td>
+              <td>
+                <div class="inline">
+                  <select #team [attr.aria-label]="'Team for ' + player.name">
+                    @for (option of teams(); track option.id) {
+                      <option [value]="option.id">
+                        {{ option.name }} ({{ option.remainingBudget | number }} left)
+                      </option>
+                    }
+                  </select>
+                  <button
+                    type="button"
+                    class="secondary"
+                    [disabled]="teams().length === 0"
+                    (click)="assign(player, team.value)"
+                  >
+                    Assign
+                  </button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="muted">No unsold players in this category.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
     </div>
-    <div class="menu">
-        <a routerLink="/" style="cursor: pointer;">Home</a>
-        <a routerLink="/register" style="cursor: pointer;">Register</a>
-        <a routerLink="/login" style="cursor: pointer;" (click)="logout()">LogOut</a>
+  </section>
+
+  <section class="card">
+    <h2>Teams</h2>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Team</th>
+            <th class="number">Budget</th>
+            <th class="number">Left to spend</th>
+            <th class="number">Players</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (team of teams(); track team.id) {
+            <tr>
+              <td>{{ team.name }}</td>
+              <td class="number">{{ team.maximumBudget | number }}</td>
+              <td class="number">{{ team.remainingBudget | number }}</td>
+              <td class="number">{{ team.playerCount }}</td>
+              <td class="actions">
+                <button type="button" class="secondary" (click)="showTeam(team)">Players</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="muted">No teams yet.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
     </div>
-</div>
+  </section>
 
- 
-<div class="organizer">
-    <h1 class="organizerclass">Organizer Panel</h1>
-
-    <div class="form-group" class="container1">
-        <h3>Unsold Players</h3>
-        <h6>Filter by category:</h6>
-        <select class="form-controll" #categorySelected (change)="filterPlayersByCategory(categorySelected.value)">
-            <option *ngFor="let categ of categories;index as i" [value]="categories[i]">{{categories[i]}}</option>
-        </select>
-        
-        <div *ngFor="let player of playersByCategory"  class="form-controll">
-          {{player.name}}(Age: {{player.age}})-Category: {{player.category}}
-          <select #selectedTeam>
-            <option *ngFor="let team of teams;" value="{{team.id}}">{{team.name}}</option> 
-          </select>
-          <button class="btn btn-primary" (click)="assignPlayerToTeamId(selectedTeam.value,player)">Assign to Team</button>
-           
-        </div>
-    </div>
-    
-
-    <div class="form-group" class="container2">
-        <h3>Team List</h3>
-        <ol>
-            <li *ngFor="let team of teams" class="boldMe">
-              <span style="font-weight:500;">{{team.name}} (Budget: {{team.maximumBudget}}) </span> 
-               <button class="btn btn-primary" (click)="getAllPlayersByTeamId(team.id,team.name)">Player List</button><br>
-            </li>
-        </ol>
-    </div>
-    <div class="container2">
-        <h3>Team : {{displayTeamName}}</h3>
-        <div *ngIf="showPlayerButtonClicked">
-            <ul>
-                <li *ngFor="let player of playersOfTeamId" class="list">
-                     Player Name: {{player.name}}
-                      Bidding Price: {{player.biddingPrice}}
-                    <button (click)="releasePlayerById(player.id)">Release Player</button>
-                </li>
-              </ul>
-           </div>
-    </div>
-</div>
-
-
-
+  @if (selectedTeam(); as team) {
+    <section class="card">
+      <h2>{{ team.name }} players</h2>
+      <div class="table-scroll">
+        <table>
+          <tbody>
+            @for (player of teamPlayers(); track player.id) {
+              <tr>
+                <td>{{ player.name }}</td>
+                <td>{{ player.category }}</td>
+                <td class="number">{{ player.soldPrice | number }}</td>
+                <td class="actions">
+                  <button type="button" class="secondary" (click)="release(player)">Release</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td class="muted">No players yet.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</main>

@@ -1,68 +1,70 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
-import { Team } from 'src/models/team.model';
+import { DecimalPipe } from '@angular/common';
+import { Component, inject, input, output, signal, viewChild } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
+
+import { Team } from '../../models/team.model';
+import { errorMessage } from '../api';
 import { AdminService } from '../services/admin.service';
-import { Player } from 'src/models/player.model';
 
 @Component({
   selector: 'app-team',
+  imports: [FormsModule, DecimalPipe],
   templateUrl: './team.component.html',
-  styleUrls: ['./team.component.css']
 })
-export class TeamComponent implements OnInit {
-  constructor(private adminService: AdminService) { }
+export class TeamComponent {
+  private readonly adminService = inject(AdminService);
 
+  readonly teams = input.required<Team[]>();
+  readonly changed = output();
 
-  ngOnInit(): void {
+  private readonly form = viewChild.required(NgForm);
+
+  /** The team being edited, or null when the form creates a new one. */
+  protected readonly editingId = signal<number | null>(null);
+  protected readonly name = signal('');
+  protected readonly maximumBudget = signal<number | null>(null);
+  protected readonly error = signal('');
+
+  protected edit(team: Team): void {
+    this.editingId.set(team.id);
+    this.name.set(team.name);
+    this.maximumBudget.set(team.maximumBudget);
+    this.error.set('');
   }
-  @Input() teams: Team[] = [
-    { name: 'aasd', maximumBudget: 1 }
-  ];
-  @Input() players: Player[] = [];
 
-  @Input() editedTeam: Team | null = null;
-  @Output() editTeamEvent = new EventEmitter<Team>();
-  @Output() saveEditedTeamEvent = new EventEmitter<void>();
-  @Output() cancelEditTeamEvent = new EventEmitter<void>();
-  @Output() deleteTeamEvent = new EventEmitter<number>();
-  @Output() createTeamEvent = new EventEmitter<Team>(); 
+  protected clearForm(): void {
+    this.editingId.set(null);
+    this.name.set('');
+    this.maximumBudget.set(null);
+    this.error.set('');
+    // Otherwise the emptied fields are marked as mistakes.
+    this.form().control.markAsUntouched();
+  }
 
-  newTeam: Team = { name: '', maximumBudget: 1 };
-
-  editedPlayer: Player | null = null;
-
-
-  get maxBidStatus(): string {
-    if(this.newTeam.maximumBudget == 1){
-      return "1";
-    } else if (this.newTeam.maximumBudget && this.newTeam.maximumBudget < 1000) {
-      return 'Too Low';
-    } else if (this.newTeam.maximumBudget && this.newTeam.maximumBudget < 5000) {
-      return 'Low';
-    } else {
-      return 'Good Budget';
+  protected save(): void {
+    const maximumBudget = this.maximumBudget();
+    if (maximumBudget === null) {
+      return;
     }
+    this.adminService.saveTeam(this.editingId(), { name: this.name(), maximumBudget }).subscribe({
+      next: () => {
+        this.clearForm();
+        this.changed.emit();
+      },
+      error: (error) => this.error.set(errorMessage(error)),
+    });
   }
 
-  onEditTeam(team: Team): void {
-    this.editTeamEvent.emit(team);
+  protected delete(team: Team): void {
+    if (!confirm(`Delete ${team.name}?`)) {
+      return;
+    }
+    this.adminService.deleteTeam(team.id).subscribe({
+      next: () => {
+        this.clearForm();
+        this.changed.emit();
+      },
+      error: (error) => this.error.set(errorMessage(error)),
+    });
   }
-
-  onSaveEditedTeam(): void {
-    this.saveEditedTeamEvent.emit();
-  }
-
-  onCancelEditTeam(): void {
-    this.cancelEditTeamEvent.emit();
-  }
-
-  onDeleteTeam(teamId: number): void {
-    this.deleteTeamEvent.emit(teamId);
-  }
-
-  createTeam(): void {
-    this.createTeamEvent.emit(this.newTeam); 
-    this.newTeam = { name: '', maximumBudget: 1 }; 
-  }
-
-
 }

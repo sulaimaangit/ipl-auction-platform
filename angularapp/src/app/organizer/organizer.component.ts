@@ -1,81 +1,79 @@
-import { Component, OnInit } from '@angular/core';
-import { Player } from 'src/models/player.model';
-import { Team } from 'src/models/team.model';
-import { OrganizerService } from '../services/organizer.service';
-import { AuthService } from '../services/auth.service';
+import { DecimalPipe } from '@angular/common';
+import { Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { Observable } from 'rxjs';
 
+import { CATEGORIES, Player } from '../../models/player.model';
+import { Team } from '../../models/team.model';
+import { errorMessage } from '../api';
+import { AuctionService } from '../services/auction.service';
+import { OrganizerService } from '../services/organizer.service';
 
 @Component({
   selector: 'app-organizer',
+  imports: [FormsModule, DecimalPipe],
   templateUrl: './organizer.component.html',
-  styleUrls: ['./organizer.component.css']
 })
-export class OrganizerComponent implements OnInit {
+export class OrganizerComponent {
+  private readonly organizerService = inject(OrganizerService);
+  private readonly auctionService = inject(AuctionService);
+  private readonly router = inject(Router);
 
-    teams:Team[]=[];
-    players:Player[];
-    unsoldPlayers:Player[];
-    playersByCategory:Player[];
-    playersOfTeamId:Player[];
-    showPlayerButtonClicked:boolean=false;
-    releasedButtonclicked:boolean=false;
-    count=1;
-    selectedCategory : any;
-    selectedTeam : Team;
-    displayTeamId : number;
-    displayTeamName : string = "";
+  protected readonly categories = ['All', ...CATEGORIES];
+  protected readonly category = signal('All');
+  protected readonly unsoldPlayers = signal<Player[]>([]);
+  protected readonly teams = signal<Team[]>([]);
+  protected readonly selectedTeam = signal<Team | null>(null);
+  protected readonly teamPlayers = signal<Player[]>([]);
+  protected readonly error = signal('');
 
-    categories:string[]=['All','Batsman','Batswomen','Bowler','Wicket Keeper','Fielder'];
-
-  constructor(private service:OrganizerService,private authService:AuthService) { }
-
-  ngOnInit(): void {
-    this.getAllTeams();
-    //console.log(this.teams);
+  constructor() {
+    this.reload();
   }
 
-   public getAllTeams(){
-    return this.service.getAllTeams().subscribe(data=>this.teams=data);
+  protected filterBy(category: string): void {
+    this.category.set(category);
+    this.reload();
   }
-   public getUnsoldPlayers(){
-      return this.service.getUnsoldPlayers().subscribe(data=>this.unsoldPlayers=data);
-   }
-   public filterPlayersByCategory(category:string){
-    this.selectedCategory = category;
-     return this.service.getPlayersByCategory(category).subscribe(data=>{
-        this.playersByCategory=data
-        this.playersByCategory =  this.playersByCategory.filter(el=>el.sold == false);
-        console.log(this.playersByCategory);
-     });
-   }
 
-   public assignPlayerToTeamId(teamId:number,player:Player){
+  protected startAuction(player: Player): void {
+    this.run(this.auctionService.start(player.id), () => void this.router.navigate(['/auction']));
+  }
 
-    return this.service.assignPlayerToTeam(teamId,player).subscribe((data)=>{
-        this.getAllTeams();console.log("hiiii"+teamId);
-        this.filterPlayersByCategory(this.selectedCategory);
+  protected assign(player: Player, teamId: string): void {
+    this.run(this.organizerService.assignPlayerToTeam(Number(teamId), player.id), () =>
+      this.reload(),
+    );
+  }
+
+  protected release(player: Player): void {
+    this.run(this.organizerService.releasePlayerFromTeam(player.id), () => this.reload());
+  }
+
+  protected showTeam(team: Team): void {
+    this.selectedTeam.set(team);
+    this.run(this.organizerService.getPlayersByTeamId(team.id), (players) =>
+      this.teamPlayers.set(players),
+    );
+  }
+
+  private reload(): void {
+    this.run(this.organizerService.getUnsoldPlayers(this.category()), (players) =>
+      this.unsoldPlayers.set(players),
+    );
+    this.run(this.organizerService.getAllTeams(), (teams) => this.teams.set(teams));
+    const team = this.selectedTeam();
+    if (team) {
+      this.showTeam(team);
+    }
+  }
+
+  private run<T>(request: Observable<T>, onSuccess: (result: T) => void): void {
+    this.error.set('');
+    request.subscribe({
+      next: onSuccess,
+      error: (error) => this.error.set(errorMessage(error)),
     });
-   }
-   public releasePlayerById(playerId:number){
-     this.releasedButtonclicked=!this.releasedButtonclicked;
-     return this.service.releasePlayerFromTeam(playerId).subscribe(data=>{
-        this.filterPlayersByCategory(this.selectedCategory);
-        this.getAllPlayersByTeamId(this.displayTeamId,this.displayTeamName);
-    });
-   }
-  
-   public getAllPlayersByTeamId(teamId:number,teamName : string){
-    this.showPlayerButtonClicked=!this.showPlayerButtonClicked;
-    this.displayTeamName = teamName;
-    this.displayTeamId = teamId;
-    return this.service.getPlayerByTeamId(teamId).subscribe(data=>{
-        this.playersOfTeamId=(data as Player[]);
-    });
-   }
-
-    public logout(){
-    this.authService.logout();
- }
-  
-
+  }
 }

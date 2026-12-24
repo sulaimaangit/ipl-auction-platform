@@ -1,23 +1,31 @@
-.navcontainer{
-  display:flex;
-  justify-content: space-around;
-  background-color: rgb(49, 21, 211);
-  color:rgb(252, 251, 251);
-}
-li{
-  display: inline-block;
-  margin-left: 2rem;
-  color:white;
-  font-weight:bolder;
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  align-items: center;
+  padding: 0.75rem 1.25rem;
+  background: var(--blue);
+  color: #fff;
 }
 
-a{
-  color:white;
-  text-decoration:none;
-}
-.nav:hover{
-  background-color: darkblue;
-  color: white;
-  
+a {
+  padding: 0.25rem 0;
+  border-bottom: 2px solid transparent;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
 }
 
+a:hover,
+a.active {
+  border-bottom-color: var(--orange);
+}
+
+.brand {
+  margin-right: auto;
+  font-size: 1.2rem;
+}
+
+button {
+  padding: 0.3rem 0.7rem;
+}

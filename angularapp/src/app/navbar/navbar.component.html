@@ -1,16 +1,23 @@
-<div class="navcontainer">
-    <div>
-      <h3>IPL Bidding App</h3>
-    </div>
-    <div>
-      <ul type="none">
-        <li class="nav"><a routerLink="/home">Home</a></li>
-        <li class="nav" *ngIf="!role"><a routerLink="/register">Register</a></li>
-        <li class="nav" *ngIf="!role"><a routerLink="/login">Login</a></li>
-        <li *ngIf="role === 'ADMIN'"><a routerLink="/admin">Admin</a></li>
-        <li *ngIf="role === 'ORGANIZER'"><a routerLink="/organizer">Organizer</a></li>
-        <li *ngIf="role"><a (click)="logout()">Logout</a></li>
-      </ul>
-    </div>
-  </div>
-  
+<nav>
+  <a routerLink="/home" class="brand">IPL Bidding App</a>
+  @if (auth.user(); as user) {
+    <a routerLink="/auction" routerLinkActive="active">Auction</a>
+    <a routerLink="/history" routerLinkActive="active">History</a>
+    @if (auth.hasRole('ORGANIZER', 'ADMIN')) {
+      <a routerLink="/organizer" routerLinkActive="active">Organizer</a>
+    }
+    @if (auth.hasRole('ADMIN')) {
+      <a routerLink="/admin" routerLinkActive="active">Admin</a>
+    }
+    <span class="user"
+      >{{ user.username }}
+      @if (user.teamName) {
+        ({{ user.teamName }})
+      }
+    </span>
+    <button type="button" (click)="logout()">Log out</button>
+  } @else {
+    <a routerLink="/register" routerLinkActive="active">Register</a>
+    <a routerLink="/login" routerLinkActive="active">Login</a>
+  }
+</nav>

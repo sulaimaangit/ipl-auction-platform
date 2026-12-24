@@ -1,0 +1,180 @@
+package com.examly.springapp;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.test.web.servlet.ResultActions;
+
+class TeamAndPlayerTests extends ApiTest {
+
+    @Test
+    void teamsCanBeCreatedChangedAndDeleted() throws Exception {
+        long id = createTeam("RCB", 45000);
+        get(organizer, "/api/team/" + id)
+                .andExpect(jsonPath("$.name").value("RCB"))
+                .andExpect(jsonPath("$.maximumBudget").value(45000.0))
+                .andExpect(jsonPath("$.remainingBudget").value(45000.0));
+
+        put(admin, "/api/team/" + id, "{\"name\":\"CSK\",\"maximumBudget\":50000.50}")
+                .andExpect(jsonPath("$.name").value("CSK"))
+                .andExpect(jsonPath("$.maximumBudget").value(50000.5));
+
+        delete(admin, "/api/team/" + id).andExpect(status().isNoContent());
+        get(admin, "/api/team/" + id).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void playersCanBeCreatedChangedAndDeleted() throws Exception {
+        long id = createPlayer("Virat", 10000);
+        put(admin, "/api/player/" + id, player("Kohli", 33, "Batsman", 12000))
+                .andExpect(jsonPath("$.name").value("Kohli"))
+                .andExpect(jsonPath("$.age").value(33))
+                .andExpect(jsonPath("$.sold").value(false));
+
+        delete(admin, "/api/player/" + id).andExpect(status().isNoContent());
+        get(admin, "/api/player/" + id).andExpect(status().isNotFound());
+    }
+
+    static Stream<String> invalidPlayers() {
+        return Stream.of(
+                player("", 30, "Batsman", 100),
+                player("Virat", 0, "Batsman", 100),
+                player("Virat", 30, "batsman", 100),
+                player("Virat", 30, "Batsman", 0),
+                "{\"name\":\"Virat\"}");
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidPlayers")
+    void invalidPlayersAreRejected(String json) throws Exception {
+        post(admin, "/api/player", json).andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").isNotEmpty());
+    }
+
+    @Test
+    void assigningAPlayerSpendsTheirBasePrice() throws Exception {
+        long team = createTeam("RCB", 1000);
+        long player = createPlayer("Virat", 600);
+
+        post(organizer, "/api/organizer/assign-player/" + team + "/" + player, null)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.sold").value(true))
+                .andExpect(jsonPath("$.teamName").value("RCB"));
+
+        get(organizer, "/api/team/" + team)
+                .andExpect(jsonPath("$.spent").value(600.0))
+                .andExpect(jsonPath("$.remainingBudget").value(400.0))
+                .andExpect(jsonPath("$.playerCount").value(1));
+    }
+
+    @Test
+    void teamsCannotGoOverBudget() throws Exception {
+        long team = createTeam("RCB", 1000);
+        assign(team, createPlayer("Virat", 600)).andExpect(status().isCreated());
+        assign(team, createPlayer("Faf", 401)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("400.00")));
+        assign(team, createPlayer("Siraj", 400)).andExpect(status().isCreated());
+    }
+
+    @Test
+    void soldPlayersCannotBeAssignedAgain() throws Exception {
+        long player = createPlayer("Virat", 600);
+        assign(createTeam("RCB", 1000), player).andExpect(status().isCreated());
+        assign(createTeam("CSK", 1000), player).andExpect(status().isConflict());
+        get(organizer, "/api/player/" + player).andExpect(jsonPath("$.teamName").value("RCB"));
+    }
+
+    @Test
+    void releasingAPlayerRefundsTheTeam() throws Exception {
+        long team = createTeam("RCB", 1000);
+        long player = createPlayer("Virat", 600);
+
+        put(organizer, "/api/organizer/release-player/" + player, null).andExpect(status().isConflict());
+        assign(team, player);
+        put(organizer, "/api/organizer/release-player/" + player, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sold").value(false));
+
+        get(organizer, "/api/team/" + team).andExpect(jsonPath("$.remainingBudget").value(1000.0));
+    }
+
+    @Test
+    void teamsWithPlayersCannotBeDeleted() throws Exception {
+        long team = createTeam("RCB", 1000);
+        long player = createPlayer("Virat", 600);
+        assign(team, player);
+
+        delete(admin, "/api/team/" + team).andExpect(status().isConflict());
+        get(admin, "/api/player/" + player).andExpect(status().isOk());
+    }
+
+    @Test
+    void budgetsCannotDropBelowWhatIsSpent() throws Exception {
+        long team = createTeam("RCB", 1000);
+        assign(team, createPlayer("Virat", 600));
+        put(admin, "/api/team/" + team, "{\"name\":\"RCB\",\"maximumBudget\":599}").andExpect(status().isConflict());
+        put(admin, "/api/team/" + team, "{\"name\":\"RCB\",\"maximumBudget\":600}").andExpect(status().isOk());
+    }
+
+    @Test
+    void deletingATeamLeavesItsBiddersWithoutATeam() throws Exception {
+        long team = createTeam("RCB", 1000);
+        String bidder = bidderFor(team);
+        delete(admin, "/api/team/" + team).andExpect(status().isNoContent());
+        get(bidder, "/api/user/me").andExpect(status().isOk()).andExpect(jsonPath("$.teamId").isEmpty());
+    }
+
+    @Test
+    void unsoldPlayersCanBeFilteredByCategory() throws Exception {
+        get(organizer, "/api/organizer/unsold-players").andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+        createPlayer("Virat", 100);
+        post(admin, "/api/player", player("Bumrah", 30, "Bowler", 100));
+        assign(createTeam("RCB", 1000), createPlayer("Sold", 100));
+
+        get(organizer, "/api/organizer/unsold-players?category=All").andExpect(jsonPath("$", hasSize(2)));
+        get(organizer, "/api/organizer/unsold-players?category=Bowler").andExpect(jsonPath("$", hasSize(1)));
+        get(organizer, "/api/organizer/player-list/category/All").andExpect(jsonPath("$", hasSize(3)));
+    }
+
+    @Test
+    void simultaneousPurchasesCannotOverspend() throws Exception {
+        long team = createTeam("RCB", 1000);
+        List<Long> players = List.of(createPlayer("A", 600), createPlayer("B", 600), createPlayer("C", 600));
+
+        List<Callable<Integer>> purchases = players.stream()
+                .<Callable<Integer>>map(player -> () -> assign(team, player).andReturn().getResponse().getStatus())
+                .toList();
+
+        assertThat(runTogether(purchases)).containsExactlyInAnyOrder(201, 409, 409);
+    }
+
+    private ResultActions assign(long team, long player) throws Exception {
+        return post(organizer, "/api/organizer/assign-player/" + team + "/" + player, null);
+    }
+
+    static <T> List<T> runTogether(List<Callable<T>> tasks) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(tasks.size());
+        try {
+            List<T> results = new ArrayList<>();
+            for (Future<T> future : pool.invokeAll(tasks)) {
+                results.add(future.get());
+            }
+            return results;
+        } finally {
+            pool.shutdown();
+        }
+    }
+}

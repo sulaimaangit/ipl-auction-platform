@@ -1,24 +1,16 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+
+import { NavbarComponent } from './navbar/navbar.component';
 import { AuthService } from './services/auth.service';
 
 @Component({
   selector: 'app-root',
+  imports: [NavbarComponent, RouterOutlet],
   templateUrl: './app.component.html',
-  styleUrls: ['./app.component.css']
 })
 export class AppComponent {
-  title = 'angularapp';
-  isUserLoggedIn = false;
-
-  constructor(private authService: AuthService) {}
-
-   ngOnInit() {
-      let storeData = localStorage.getItem("isUserLoggedIn");
-      console.log("StoreData: " + storeData);
-
-      if( storeData != null && storeData == "true")
-         this.isUserLoggedIn = true;
-      else
-         this.isUserLoggedIn = false;
-   }
+  constructor() {
+    inject(AuthService).refresh();
+  }
 }

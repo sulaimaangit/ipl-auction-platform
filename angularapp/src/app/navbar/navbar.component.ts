@@ -1,26 +1,20 @@
-import { Component, OnInit } from '@angular/core';
-import { UserService } from '../services/user.service';
+import { Component, inject } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+
+import { AuthService } from '../services/auth.service';
 
 @Component({
   selector: 'app-navbar',
+  imports: [RouterLink, RouterLinkActive],
   templateUrl: './navbar.component.html',
-  styleUrls: ['./navbar.component.css']
+  styleUrl: './navbar.component.css',
 })
-export class NavbarComponent implements OnInit {
+export class NavbarComponent {
+  protected readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
-
-  role: string | null = null;
-
-  constructor(private userService: UserService) {}
-
-  ngOnInit() {
-    const currentUser = this.userService.getCurrentUser();
-    this.role = currentUser ? currentUser.role : null;
+  protected logout(): void {
+    this.auth.logout();
+    void this.router.navigate(['/login']);
   }
-
-  logout() {
-    this.userService.logout();
-  }
-
-
 }
