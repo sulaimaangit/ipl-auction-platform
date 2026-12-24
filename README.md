@@ -34,6 +34,31 @@ You need Java 17 or newer, Node.js 22, 24 or 26, and PostgreSQL. The commands ar
    npm start
    ```
 
+## Running it with Docker
+
+This needs only Docker Desktop and PostgreSQL, not Java or Node.js. Do steps 1 and 2 above first, then from the
+project folder:
+
+```powershell
+docker compose up -d --build
+```
+
+Open http://localhost:8100. Run the same command again after changing the code.
+
+| Container                | What it is                                                              | Address               |
+| ------------------------ | ----------------------------------------------------------------------- | --------------------- |
+| `bidpavilion-frontend-1` | The website (nginx); it also passes `/api` requests on to the backend   | http://localhost:8100 |
+| `bidpavilion-backend-1`  | The whole backend, as one application                                   | Only inside Docker    |
+
+Both use the PostgreSQL on your computer and the settings in `springapp\.env`, so you see the same data with or without
+Docker. Don't run both ways at once: live updates only reach people connected to the same backend.
+
+```powershell
+docker compose ps               # are they healthy?
+docker compose logs -f backend  # follow the backend's log
+docker compose down             # stop and remove the containers; your data stays in PostgreSQL
+```
+
 ## Using it
 
 | Role      | Can do                                                                        |
