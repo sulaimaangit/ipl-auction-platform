@@ -1,32 +1,40 @@
-import { Component } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+
+import { errorMessage } from '../api';
 import { AuthService } from '../services/auth.service';
-import { UserService } from '../services/user.service';
+
+/** The same rule the backend enforces. */
+const COMPLEX_PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,72}$/s;
 
 @Component({
   selector: 'app-registration',
+  imports: [FormsModule, RouterLink],
   templateUrl: './registration.component.html',
-  styleUrls: ['./registration.component.css']
 })
 export class RegistrationComponent {
-  username: string = '';
-  password: string = '';
-  confirmPassword: string = '';
-  role: string = '';
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
-  constructor(private userService: UserService, private router: Router) {}
+  protected readonly username = signal('');
+  protected readonly password = signal('');
+  protected readonly confirmPassword = signal('');
+  protected readonly error = signal('');
+  protected readonly busy = signal(false);
 
-  register() {
-    if (this.password !== this.confirmPassword) {
-      alert('Passwords do not match');
-      return;
-    }
-    this.userService.register(this.username, this.password, this.role);
+  protected readonly passwordIsComplex = computed(() => COMPLEX_PASSWORD.test(this.password()));
+  protected readonly passwordsMatch = computed(() => this.password() === this.confirmPassword());
+
+  protected register(): void {
+    this.busy.set(true);
+    this.error.set('');
+    this.auth.register(this.username(), this.password()).subscribe({
+      next: () => void this.router.navigate(['/home']),
+      error: (error) => {
+        this.error.set(errorMessage(error));
+        this.busy.set(false);
+      },
+    });
   }
-
-  isPasswordComplex(password: string): boolean {
-    const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-    return regex.test(password);
-  }
-
 }

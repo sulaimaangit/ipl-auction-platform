@@ -1,51 +1,83 @@
-<ul>
-    <li *ngFor="let player of players" id="list">
-      {{ player.name }} (Age: {{ player.age }}  Category: {{ player.category }}  Bidding Price: {{ player.biddingPrice}})
-      <button (click)="onEditPlayer(player)">Edit</button>
-      <button (click)="onDeletePlayer(player.id)">Delete</button>
-    </li>
-  </ul>
- 
-  <div>
-    <h2>Create New Player</h2>
-    <form (ngSubmit)="createPlayer()">
-      <label for="playerName">Player Name:</label>
-      <input type="text" id="playerName" [(ngModel)]="newPlayer.name" name="playerName" required>
- 
-      <label for="playerAge">Player Age:</label>
-      <input type="number" id="playerAge" [(ngModel)]="newPlayer.age" name="playerAge" required>
- 
-      <label for="PlayerCategory">Player Category:</label>
-  <input type="text" id="PlayerCategory" [(ngModel)]="newPlayer.category" name="Playercategory" required>
- 
-  <label for="playerBiddingPrice">Bidding Price:</label>
-  <input type="number" id="playerBiddingPrice" [(ngModel)]="newPlayer.biddingPrice" name="playerBiddingPrice" required>
-  <div id="status">Bidding Price Status: {{ biddingPriceStatus }}</div> <!-- Display the bidding price status -->
- 
-      <!-- Other player fields (category, bidding price, etc.) can be added here -->
- 
-      <button type="submit">Create</button>
-    </form>
+<section class="card">
+  <h2>Players</h2>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th class="number">Age</th>
+          <th>Category</th>
+          <th class="number">Base price</th>
+          <th>Team</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (player of players(); track player.id) {
+          <tr>
+            <td>{{ player.name }}</td>
+            <td class="number">{{ player.age }}</td>
+            <td>{{ player.category }}</td>
+            <td class="number">{{ player.biddingPrice | number }}</td>
+            <td>
+              @if (player.sold) {
+                {{ player.teamName }} ({{ player.soldPrice | number }})
+              } @else {
+                <span class="muted">Unsold</span>
+              }
+            </td>
+            <td class="actions">
+              <button type="button" class="secondary" (click)="edit(player)">Edit</button>
+              <button type="button" class="secondary" (click)="delete(player)">Delete</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="muted">No players yet.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
   </div>
- 
- 
-  <div *ngIf="editedPlayer">
-    <h2>Edit Player</h2>
-    <form (ngSubmit)="onSaveEditedPlayer()">
-      <label for="editPlayerName">Player Name:</label>
-      <input type="text" id="editPlayerName" [(ngModel)]="editedPlayer.name" name="editPlayerName" required>
- 
-      <label for="editPlayerAge">Player Age:</label>
-      <input type="number" id="editPlayerAge" [(ngModel)]="editedPlayer.age" name="editPlayerAge" required>
- 
-      <label for="editPlayerCategory">Player Category:</label>
-      <input type="text" id="editPlayerCategory" [(ngModel)]="editedPlayer.category" name="editPlayercategory" required>
- 
-      <label for="playerBiddingPrice">Bidding Price:</label>
-      <input type="number" id="playerBiddingPrice" [(ngModel)]="editedPlayer.biddingPrice" name="playerBiddingPrice" required>
- 
- 
-      <button type="submit">Save</button>
-      <button type="button" (click)="onCancelEditPlayer()">Cancel</button>
-    </form>
-  </div>
+
+  <h3>{{ editingId() === null ? 'Add a player' : 'Edit player' }}</h3>
+  <form #form="ngForm" class="inline" (ngSubmit)="save()">
+    <label>
+      Player name
+      <input name="playerName" [(ngModel)]="name" required maxlength="100" />
+    </label>
+    <label>
+      Age
+      <input name="playerAge" type="number" [(ngModel)]="age" required min="10" max="70" />
+    </label>
+    <label>
+      Category
+      <select name="playerCategory" [(ngModel)]="category" required>
+        <option value="" disabled>Choose one</option>
+        @for (option of categories; track option) {
+          <option [value]="option">{{ option }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Base price
+      <input
+        name="playerBiddingPrice"
+        type="number"
+        [(ngModel)]="biddingPrice"
+        required
+        min="1"
+        step="any"
+      />
+    </label>
+    <button type="submit" [disabled]="form.invalid">
+      {{ editingId() === null ? 'Add' : 'Save' }}
+    </button>
+    @if (editingId() !== null) {
+      <button type="button" class="secondary" (click)="clearForm()">Cancel</button>
+    }
+  </form>
+  @if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  }
+</section>

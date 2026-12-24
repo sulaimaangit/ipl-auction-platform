@@ -1,29 +1,33 @@
-import { Component } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+
+import { errorMessage } from '../api';
 import { AuthService } from '../services/auth.service';
-import { UserService } from '../services/user.service';
 
 @Component({
   selector: 'app-login',
+  imports: [FormsModule, RouterLink],
   templateUrl: './login.component.html',
-  styleUrls: ['./login.component.css']
 })
 export class LoginComponent {
-  
-   
-   username: string = '';
-  password: string = '';
-  role: string = '';
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
-  constructor(private userService: UserService, private router: Router,private authService:AuthService) {}
+  protected readonly username = signal('');
+  protected readonly password = signal('');
+  protected readonly error = signal('');
+  protected readonly busy = signal(false);
 
-  public login() {
-    this.userService.login(this.username, this.password);
-    this.authService.login(this.username,this.password,this.role);
-
+  protected login(): void {
+    this.busy.set(true);
+    this.error.set('');
+    this.auth.login(this.username(), this.password()).subscribe({
+      next: () => void this.router.navigate(['/auction']),
+      error: (error) => {
+        this.error.set(errorMessage(error));
+        this.busy.set(false);
+      },
+    });
   }
-
-
-  
-
 }

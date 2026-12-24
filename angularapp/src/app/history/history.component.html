@@ -1,0 +1,102 @@
+<main>
+  <h1>Auction History</h1>
+  @if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  }
+  @if (history(); as history) {
+    <section class="card">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Player</th>
+              <th>Result</th>
+              <th class="number">Base price</th>
+              <th class="number">Sold for</th>
+              <th>Closed</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of history.items; track item.id) {
+              <tr>
+                <td>{{ item.playerName }} ({{ item.category }})</td>
+                <td>
+                  @switch (item.status) {
+                    @case ('SOLD') {
+                      Sold to {{ item.teamName }}
+                    }
+                    @case ('CANCELLED') {
+                      Cancelled
+                    }
+                    @default {
+                      Unsold
+                    }
+                  }
+                </td>
+                <td class="number">{{ item.startingPrice | number }}</td>
+                <td class="number">{{ (item.finalPrice | number) ?? '-' }}</td>
+                <td>{{ item.closedAt | date: 'medium' }}</td>
+                <td class="actions">
+                  <button
+                    type="button"
+                    class="secondary"
+                    [attr.aria-expanded]="openAuction()?.id === item.id"
+                    (click)="toggleBids(item)"
+                  >
+                    Bids
+                  </button>
+                </td>
+              </tr>
+              @if (openAuction(); as auction) {
+                @if (auction.id === item.id) {
+                  <tr>
+                    <td colspan="6">
+                      @if (auction.bids.length) {
+                        <ol>
+                          @for (bid of auction.bids; track bid.amount) {
+                            <li>
+                              {{ bid.teamName }}: {{ bid.amount | number }}
+                              <span class="muted">at {{ bid.placedAt | date: 'mediumTime' }}</span>
+                            </li>
+                          }
+                        </ol>
+                      } @else {
+                        <span class="muted">Nobody bid.</span>
+                      }
+                    </td>
+                  </tr>
+                }
+              }
+            } @empty {
+              <tr>
+                <td colspan="6" class="muted">No auctions have finished yet.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (history.totalPages > 1) {
+        <p class="inline">
+          <button
+            type="button"
+            class="secondary"
+            [disabled]="history.page === 0"
+            (click)="load(history.page - 1)"
+          >
+            Newer
+          </button>
+          <span>Page {{ history.page + 1 }} of {{ history.totalPages }}</span>
+          <button
+            type="button"
+            class="secondary"
+            [disabled]="history.page + 1 >= history.totalPages"
+            (click)="load(history.page + 1)"
+          >
+            Older
+          </button>
+        </p>
+      }
+    </section>
+  }
+</main>

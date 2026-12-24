@@ -1,0 +1,55 @@
+<section class="card">
+  <h2>Users</h2>
+  <p class="muted">New accounts are bidders. They can bid once they have a team.</p>
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>Role</th>
+          <th>Team</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (user of users(); track user.id) {
+          <tr>
+            <td>{{ user.username }}</td>
+            @if (editingId() === user.id) {
+              <td>
+                <select [(ngModel)]="role" aria-label="Role">
+                  @for (option of roles; track option) {
+                    <option [value]="option">{{ option }}</option>
+                  }
+                </select>
+              </td>
+              <td>
+                @if (role() === 'BIDDER') {
+                  <select [(ngModel)]="teamId" aria-label="Team">
+                    <option [ngValue]="null">No team</option>
+                    @for (team of teams(); track team.id) {
+                      <option [ngValue]="team.id">{{ team.name }}</option>
+                    }
+                  </select>
+                }
+              </td>
+              <td class="actions">
+                <button type="button" (click)="save(user)">Save</button>
+                <button type="button" class="secondary" (click)="cancel()">Cancel</button>
+              </td>
+            } @else {
+              <td>{{ user.role }}</td>
+              <td>{{ user.teamName ?? '-' }}</td>
+              <td class="actions">
+                <button type="button" class="secondary" (click)="edit(user)">Change</button>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (error()) {
+    <p class="error-message" role="alert">{{ error() }}</p>
+  }
+</section>

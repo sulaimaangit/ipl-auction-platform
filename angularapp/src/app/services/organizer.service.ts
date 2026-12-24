@@ -1,35 +1,33 @@
-import { Injectable } from '@angular/core';
-import { Player } from 'src/models/player.model';
 import { HttpClient } from '@angular/common/http';
-import { Team } from 'src/models/team.model';
+import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-@Injectable({
-  providedIn: 'root'
-})
+import { Player } from '../../models/player.model';
+import { Team } from '../../models/team.model';
+import { API_URL } from '../api';
+
+@Injectable({ providedIn: 'root' })
 export class OrganizerService {
+  private readonly http = inject(HttpClient);
 
-  backendUrl="https://ide-bcefcbccbedfab314820188eabbabbffour.premiumproject.examly.io/proxy/8080/";
+  /** @param category a player category, or "All" */
+  getUnsoldPlayers(category = 'All'): Observable<Player[]> {
+    return this.http.get<Player[]>(`${API_URL}/organizer/unsold-players`, { params: { category } });
+  }
 
-  constructor(private httpClient:HttpClient) { }
+  assignPlayerToTeam(teamId: number, playerId: number): Observable<Player> {
+    return this.http.post<Player>(`${API_URL}/organizer/assign-player/${teamId}/${playerId}`, null);
+  }
 
-  public getUnsoldPlayers():Observable<any>{
-    return this.httpClient.get(this.backendUrl+"/api/organizer/unsold-players"); 
+  releasePlayerFromTeam(playerId: number): Observable<Player> {
+    return this.http.put<Player>(`${API_URL}/organizer/release-player/${playerId}`, null);
   }
-  public getPlayersByCategory(category:string):Observable<any>{
-    return this.httpClient.get(this.backendUrl+"/api/organizer/player-list/category/"+category);
+
+  getAllTeams(): Observable<Team[]> {
+    return this.http.get<Team[]>(`${API_URL}/organizer/team-list`);
   }
-  public assignPlayerToTeam(teamId:number,player:Player):Observable<any>{
-    console.log(teamId);
-    return this.httpClient.post(this.backendUrl+"/api/organizer/assign-player/"+teamId+"/"+player.id,"");                                        
-  }
-  public releasePlayerFromTeam(playerId:number):Observable<any>{
-   return this.httpClient.put(this.backendUrl+"/api/organizer/release-player/"+playerId,"");
-  } 
-  public getAllTeams():Observable<any>{
-   return this.httpClient.get(this.backendUrl+"/api/organizer/team-list");
-  }
-  public getPlayerByTeamId(teamId:number):Observable<any>{
-    return this.httpClient.get(this.backendUrl+"/api/organizer/player-list/"+teamId);
+
+  getPlayersByTeamId(teamId: number): Observable<Player[]> {
+    return this.http.get<Player[]>(`${API_URL}/organizer/player-list/${teamId}`);
   }
 }

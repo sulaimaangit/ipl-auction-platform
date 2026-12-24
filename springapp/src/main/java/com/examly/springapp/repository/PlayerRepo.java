@@ -1,23 +1,41 @@
 package com.examly.springapp.repository;
+
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
+
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.stereotype.Repository;
+
 import com.examly.springapp.entity.Player;
-import com.examly.springapp.entity.Team;
 
-@Repository
-public interface PlayerRepo extends JpaRepository<Player,Long>{
+import jakarta.persistence.LockModeType;
 
+public interface PlayerRepo extends JpaRepository<Player, Long> {
 
-    @Query("select p from Player p where p.sold = ?1")
-    List<Player>findBySold(boolean isSold);
+    @EntityGraph(attributePaths = "team")
+    List<Player> findAllByOrderById();
 
-    @Query("select p from Player p where p.category= ?1")
-    List<Player>findByCategory(String category);
+    @EntityGraph(attributePaths = "team")
+    List<Player> findBySoldOrderById(boolean sold);
 
-    List<Player>findByTeam(Team team);
+    @EntityGraph(attributePaths = "team")
+    List<Player> findBySoldAndCategoryOrderById(boolean sold, String category);
 
-    
-    
+    @EntityGraph(attributePaths = "team")
+    List<Player> findByCategoryOrderById(String category);
+
+    @EntityGraph(attributePaths = "team")
+    List<Player> findByTeamIdOrderById(Long teamId);
+
+    boolean existsByTeamId(Long teamId);
+
+    @Query("select coalesce(sum(p.soldPrice), 0) from Player p where p.team.id = :teamId")
+    BigDecimal sumSoldPriceByTeam(Long teamId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Player p where p.id = :id")
+    Optional<Player> findByIdForUpdate(Long id);
 }

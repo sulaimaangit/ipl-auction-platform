@@ -1,104 +1,52 @@
-import { Component, OnInit } from '@angular/core';
-import { AdminService } from '../services/admin.service';
-import { Team } from '../../models/team.model';
+import { Component, inject, signal } from '@angular/core';
+
 import { Player } from '../../models/player.model';
+import { Team } from '../../models/team.model';
+import { User } from '../../models/user.model';
+import { errorMessage } from '../api';
+import { PlayerComponent } from '../player/player.component';
+import { AdminService } from '../services/admin.service';
+import { TeamComponent } from '../team/team.component';
+import { UsersComponent } from '../users/users.component';
 
 @Component({
   selector: 'app-admin',
+  imports: [TeamComponent, PlayerComponent, UsersComponent],
   templateUrl: './admin.component.html',
-  styleUrls: ['./admin.component.css']
 })
-export class AdminComponent implements OnInit {
-  teams: Team[] = [];
-  players: Player[] = [
+export class AdminComponent {
+  private readonly adminService = inject(AdminService);
 
-  ];
+  protected readonly teams = signal<Team[]>([]);
+  protected readonly players = signal<Player[]>([]);
+  protected readonly users = signal<User[]>([]);
+  protected readonly error = signal('');
 
-  newTeam: Team = { name: '', maximumBudget: 1 };
-  newPlayer: Player = { name: '', age: 0, category: '',biddingPrice:0};
-
-  editedTeam: Team | null = null;
-  editedPlayer: Player | null = null;
-
-
-  constructor(private adminService: AdminService) { }
-
-  ngOnInit(): void {
-    this.getTeams();
-    this.getPlayers();
+  constructor() {
+    this.loadTeams();
+    this.loadPlayers();
   }
 
-  getTeams(): void {
-    this.adminService.getTeams().subscribe((teams) => {
-      this.teams = teams;
+  /** Users show their team's name, so they are reloaded with the teams. */
+  protected loadTeams(): void {
+    this.adminService.getTeams().subscribe({
+      next: (teams) => this.teams.set(teams),
+      error: (error) => this.error.set(errorMessage(error)),
+    });
+    this.loadUsers();
+  }
+
+  protected loadPlayers(): void {
+    this.adminService.getPlayers().subscribe({
+      next: (players) => this.players.set(players),
+      error: (error) => this.error.set(errorMessage(error)),
     });
   }
 
-  createTeam(newTeam:Team): void {
-
-    this.adminService.createTeam(newTeam).subscribe(() => {
-      console.log("teamofnew"+newTeam);
-
-      this.getTeams();
-    });
-  }
-
-  editTeam(team: Team): void {
-    this.editedTeam = { ...team };
-
-  }
-  saveEditedTeam(): void {
-    if (this.editedTeam) {
-      this.adminService.updateTeam(this.editedTeam.id, this.editedTeam).subscribe(() => {
-        this.getTeams();
-        this.editedTeam = null;
-      });
-    }
-  }
-
-  cancelEditTeam(): void {
-    this.editedTeam = null;
-  }
-
-  deleteTeam(teamId: number): void {
-    this.adminService.deleteTeam(teamId).subscribe(() => {
-      this.getTeams();
-    });
-  }
-
-  getPlayers(): void {
-    this.adminService.getPlayers().subscribe((players) => {
-      this.players = players;
-    });
-  }
-
-  createPlayer(newPlayer: Player): void {
-    console.log(newPlayer);
-    this.adminService.createPlayer(newPlayer).subscribe(() => {
-      this.getPlayers();
-    });
-  }
-
-  editPlayer(player: Player): void {
-    this.editedPlayer = { ...player };
-
-  }
-  saveEditedPlayer(): void {
-    if (this.editedPlayer) {
-      this.adminService.updatePlayer(this.editedPlayer.id, this.editedPlayer).subscribe(() => {
-        this.getPlayers();
-        this.editedPlayer = null;
-      });
-    }
-  }
-
-  cancelEditPlayer(): void {
-    this.editedPlayer = null;
-  }
-
-  deletePlayer(playerId: number): void {
-    this.adminService.deletePlayer(playerId).subscribe(() => {
-      this.getPlayers();
+  protected loadUsers(): void {
+    this.adminService.getUsers().subscribe({
+      next: (users) => this.users.set(users),
+      error: (error) => this.error.set(errorMessage(error)),
     });
   }
 }

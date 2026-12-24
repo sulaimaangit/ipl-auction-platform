@@ -1,15 +1,20 @@
-
-<body >
-    
-
-
-<app-navbar></app-navbar>
-<div style="height: 700px; width: 100%;">
-<br>
-<h1 style="color: rgb(0, 153, 255)" style="text-align: center;">Welcome to IPL Bidding App</h1>
-<br>
-<h3 style="color: black;text-align: center;">This is the home page of our IPL Bidding Application. Please select an option from the navigation menu to proceed.</h3>
-
+<div class="background">
+  <main>
+    <div class="card">
+      <h1>Welcome to IPL Bidding App</h1>
+      @if (auth.user(); as user) {
+        @if (user.role === 'BIDDER' && !user.teamName) {
+          <p>You can watch the auction now. To bid, ask an admin to assign you to a team.</p>
+        } @else if (user.teamName) {
+          <p>You are bidding for {{ user.teamName }}.</p>
+        }
+        <a routerLink="/auction">Go to the auction</a>
+      } @else {
+        <p>
+          <a routerLink="/login">Log in</a> or <a routerLink="/register">create an account</a> to
+          follow the auction and bid for players.
+        </p>
+      }
+    </div>
+  </main>
 </div>
-
-</body>

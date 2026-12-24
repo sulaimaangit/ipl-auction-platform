@@ -1,93 +1,69 @@
-import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, of } from 'rxjs';
-import { catchError, tap } from 'rxjs/operators';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Observable, map, switchMap, tap } from 'rxjs';
 
-@Injectable({
-  providedIn: 'root'
-})
+import { Role, User } from '../../models/user.model';
+import { API_URL } from '../api';
+
+interface Session {
+  token: string;
+  user: User;
+}
+
+const STORAGE_KEY = 'session';
+
+@Injectable({ providedIn: 'root' })
 export class AuthService {
-  private currentUserSubject: BehaviorSubject<string | null>;
-  public currentUser: Observable<string | null>;
-  private baseUrl = "https://ide-bcefcbccbedfab314820188eabbabbffour.premiumproject.examly.io/proxy/8080/"; 
-  private userRoleSubject = new BehaviorSubject<string>('');
-  userRole$: Observable<string> = this.userRoleSubject.asObservable();
-  private isAuthenticatedSubject: BehaviorSubject<boolean> = new BehaviorSubject<boolean>(this.isAuthenticated());
-  isAuthenticated$ = this.isAuthenticatedSubject.asObservable();
+  private readonly http = inject(HttpClient);
 
+  /** Kept per browser tab, so different users can be logged in side by side. */
+  private readonly session = signal<Session | null>(readStoredSession());
 
-  constructor(private http: HttpClient) {
-    this.currentUserSubject = new BehaviorSubject<string | null>(
-      localStorage.getItem('currentUser')
+  readonly user = computed(() => this.session()?.user ?? null);
+  readonly token = computed(() => this.session()?.token ?? null);
+
+  hasRole(...roles: Role[]): boolean {
+    const user = this.user();
+    return user !== null && roles.includes(user.role);
+  }
+
+  login(username: string, password: string): Observable<User> {
+    return this.http.post<Session>(`${API_URL}/user/login`, { username, password }).pipe(
+      tap((session) => this.store(session)),
+      map((session) => session.user),
     );
-    this.currentUser = this.currentUserSubject.asObservable();
   }
 
-
-  register(username: string, password: string, role: string): Observable<any> {
-    const body = { username, password, role };
-    console.log(body);
-    return this.http.post<any>(`${this.baseUrl}/user/register`, body);
+  register(username: string, password: string): Observable<User> {
+    return this.http
+      .post<User>(`${API_URL}/user/register`, { username, password })
+      .pipe(switchMap(() => this.login(username, password)));
   }
 
-
-  login(username: string, password: string, role : string): Observable<any> {
-    const loginData = { username, password };
-    return this.http.post<any>(`${this.baseUrl}/user/login`, loginData).pipe(
-        tap(response => {
-          const role = response.role;
-          this.userRoleSubject.next(role); 
-          localStorage.setItem('role', role); 
-        }),
-        catchError(this.handleError<any>('login'))
-      );
-      
+  /** Picks up a role or team that an admin has changed since login. */
+  refresh(): void {
+    const token = this.token();
+    if (token) {
+      this.http.get<User>(`${API_URL}/user/me`).subscribe({
+        next: (user) => this.store({ token, user }),
+        // A rejected token is handled by the interceptor; anything else can wait until the next page.
+        error: () => undefined,
+      });
     }
-  isLoggedIn(): boolean {
-    console.log(localStorage.getItem('role'));
-  return !!localStorage.getItem('role');
-  }
-
-
-  private handleError<T>(operation = 'operation', result?: T) {
-    return (error: any): Observable<T> => {
-      console.error(error);
-      return of(result as T);
-    };
   }
 
   logout(): void {
-    localStorage.removeItem('token');
-    localStorage.removeItem('currentUser');
-    localStorage.removeItem('role');
-    this.currentUserSubject.next(null);
+    sessionStorage.removeItem(STORAGE_KEY);
+    this.session.set(null);
   }
 
-  isAuthenticated(): boolean {
-    const token = localStorage.getItem('role');
-    console.log(token);
-
-    return !!token; 
+  private store(session: Session): void {
+    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    this.session.set(session);
   }
+}
 
-  isAdmin(): boolean {
-    const token = localStorage.getItem('role');
-    console.log(token);
-    
-    if(token === 'ADMIN'){
-      return true;
-    
-    }
-    return false; 
-  }
-
-  isOrganizer(): boolean {
-    const token = localStorage.getItem('role');
-    if (token === 'ORGANIZER') {
-      console.log("token:"+token);
-      return true;
-    }
-    return false; 
-  }
-
+function readStoredSession(): Session | null {
+  const stored = sessionStorage.getItem(STORAGE_KEY);
+  return stored ? JSON.parse(stored) : null;
 }
