@@ -3,6 +3,7 @@ package com.examly.springapp.configuration;
 import static org.springframework.security.config.Customizer.withDefaults;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,6 +23,7 @@ import org.springframework.security.oauth2.server.resource.InvalidBearerTokenExc
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.web.SecurityFilterChain;
 
+import com.examly.springapp.entity.User;
 import com.examly.springapp.repository.UserRepo;
 
 import jakarta.servlet.DispatcherType;
@@ -44,7 +46,7 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/user/register", "/api/user/login").permitAll()
                         .requestMatchers("/api/test/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/user/me").authenticated()
+                        .requestMatchers("/api/user/me", "/api/user/me/password").authenticated()
                         .requestMatchers("/api/user/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/team/**", "/api/player/**").authenticated()
                         .requestMatchers("/api/team/**", "/api/player/**").hasRole("ADMIN")
@@ -56,12 +58,20 @@ public class SecurityConfig {
                 // The role is read from the database on every request, not from the token,
                 // so a change made by an admin applies immediately.
                 .oauth2ResourceServer(server -> server.jwt(jwt -> jwt.jwtAuthenticationConverter(token ->
-                        userRepo.findByUsernameIgnoreCase(token.getSubject())
+                        findUser(userRepo, token.getSubject())
                                 .map(user -> new JwtAuthenticationToken(token,
                                         List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole())),
                                         user.getUsername()))
                                 .orElseThrow(() -> new InvalidBearerTokenException("Unknown user")))))
                 .build();
+    }
+
+    private static Optional<User> findUser(UserRepo userRepo, String tokenSubject) {
+        try {
+            return userRepo.findById(Long.valueOf(tokenSubject));
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
     }
 
     @Bean

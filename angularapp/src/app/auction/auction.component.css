@@ -1,24 +1,320 @@
-.heading {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
+.board {
+  background: var(--board);
+  color: var(--on-board);
 }
 
-.heading h2 {
-  margin: 0;
+.board-inner {
+  display: grid;
+  grid-template: auto 1fr / minmax(0, 1.55fr) minmax(19rem, 1fr);
+  gap: 1.25rem 2.5rem;
+  align-items: start;
+  max-width: 1160px;
+  /* Room for the tallest controls, so nothing moves under the cursor during an auction. */
+  min-height: 39.25rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 2.5rem;
 }
 
-.countdown {
-  font-size: 2rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
+.on-board-muted {
+  color: var(--on-board-muted);
 }
 
-.countdown.urgent {
-  color: var(--error);
+/* The player */
+
+.lot {
+  --plate-size: 7rem;
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 1rem;
+}
+
+.lot h2 {
+  font-size: clamp(2.25rem, 5.5vw, 4rem);
+  font-stretch: 70%;
+  font-weight: 800;
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+
+.offline {
+  justify-self: start;
+  padding: 0.35rem 0.75rem;
+  border-radius: 6px;
+  background: var(--lamp);
+  color: #1b1400;
+  font-weight: 650;
 }
 
 .price {
-  font-size: 1.5rem;
-  font-weight: 700;
+  position: relative;
+  margin: 0.5rem 0;
+}
+
+.price.faded app-price-board {
+  opacity: 0.55;
+}
+
+.stamp {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  padding: 0 0.3em;
+  border: 0.09em solid;
+  border-radius: 0.12em;
+  background: rgb(15 46 35 / 82%);
+  color: var(--on-board-muted);
+  font-size: clamp(2.5rem, 7vw, 4.25rem);
+  font-stretch: 72%;
+  font-weight: 850;
+  line-height: 1.15;
+  text-transform: uppercase;
+  transform: translateY(-50%) rotate(-7deg);
+  animation: stamp 240ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.stamp.sold {
+  color: var(--lamp);
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) rotate(-14deg) scale(1.9);
+  }
+}
+
+.holder {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: 2.5rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.bids {
+  grid-column: 1;
+}
+
+.bids .list {
+  max-height: 11.5rem;
+  margin-top: 0.25rem;
+  overflow-y: auto;
+}
+
+.bids .list li {
+  padding: 0.45rem 0;
+  border-color: var(--board-line);
+}
+
+.bids small {
+  color: var(--on-board-muted);
+}
+
+.bids strong {
+  min-width: 6rem;
+  text-align: right;
+}
+
+/* The controls */
+
+.desk {
+  grid-area: 1 / 2 / span 2;
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.25rem;
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.desk form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.clock {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.25rem 1rem;
+  align-items: baseline;
+}
+
+.clock strong {
+  font-size: 2.5rem;
+  font-stretch: 75%;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.clock-bar {
+  grid-column: 1 / -1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.clock-bar span {
+  display: block;
+  height: 100%;
+  background: var(--green);
+  transform-origin: left;
+  transition: transform 250ms linear;
+}
+
+.clock.urgent strong {
+  color: var(--red);
+}
+
+.clock.urgent .clock-bar span {
+  background: var(--red);
+}
+
+.standing strong {
+  display: block;
+  font-size: 1.15rem;
+}
+
+.quick-bids {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.quick-bids button {
+  padding-inline: 0.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.quick-bids button[aria-pressed='true'] {
+  border-color: var(--green);
+  background: var(--green-tint);
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+
+.main-action,
+.main-action:hover:enabled {
+  min-height: 3.5rem;
+  background: var(--lamp);
+  color: #1b1400;
+  font-size: 1.25rem;
+  font-weight: 750;
+}
+
+.main-action:hover:enabled {
+  background: #f5b41c;
+}
+
+.raise,
+.raise:hover:enabled {
+  border: 2px solid var(--lamp);
+  background: var(--lamp-tint);
+}
+
+.my-purse {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.75rem;
+  align-items: center;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.queue,
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.queue {
+  max-height: 18.5rem;
+  overflow-y: auto;
+}
+
+.queue li,
+.list li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.queue li:last-child,
+.list li:last-child {
+  border-bottom: 0;
+}
+
+.queue li > span:first-child,
+.list li > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+small.problem {
+  color: var(--red);
+}
+
+/* Below the board */
+
+.floor {
+  grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr));
+  align-items: start;
+  padding-top: 1.5rem;
+}
+
+.list {
+  margin-top: 0.5rem;
+}
+
+.list.scroll {
+  max-height: 22rem;
+  overflow-y: auto;
+}
+
+.teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr));
+  column-gap: 2.5rem;
+}
+
+@media (max-width: 860px) {
+  .board-inner {
+    grid-template: none / minmax(0, 1fr);
+    gap: 1.25rem;
+    min-height: 0;
+    padding: 1.25rem 1rem 1.5rem;
+  }
+
+  .lot {
+    --plate-size: 4.5rem;
+    padding: 0;
+  }
+
+  .desk {
+    grid-area: auto;
+    padding: 1rem;
+  }
+
+  /* Always within reach, however small the screen. */
+  .desk form .main-action {
+    position: sticky;
+    bottom: 0.75rem;
+  }
 }

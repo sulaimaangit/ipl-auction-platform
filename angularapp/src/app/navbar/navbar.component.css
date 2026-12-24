@@ -1,31 +1,145 @@
-nav {
+:host {
+  display: block;
+  background: var(--board);
+  color: var(--on-board);
+}
+
+header {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
+  gap: 0 2rem;
   align-items: center;
-  padding: 0.75rem 1.25rem;
-  background: var(--blue);
-  color: #fff;
+  max-width: 1160px;
+  min-height: 4.1rem;
+  margin: 0 auto;
+  padding: 0.6rem 1.25rem;
 }
 
 a {
-  padding: 0.25rem 0;
-  border-bottom: 2px solid transparent;
-  color: #fff;
-  font-weight: 600;
+  color: inherit;
   text-decoration: none;
 }
 
-a:hover,
-a.active {
-  border-bottom-color: var(--orange);
-}
-
 .brand {
-  margin-right: auto;
-  font-size: 1.2rem;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  font-size: 1.35rem;
+  font-stretch: 78%;
+  font-weight: 750;
 }
 
-button {
-  padding: 0.3rem 0.7rem;
+/* The logo's own background is the same green. */
+.brand img {
+  margin-left: -0.4rem;
+}
+
+nav {
+  display: flex;
+  flex: 1;
+  gap: 0.25rem;
+}
+
+.visitor {
+  justify-content: flex-end;
+}
+
+nav a {
+  padding: 0.5rem 0.8rem;
+  border-radius: 6px;
+  color: var(--on-board-muted);
+  white-space: nowrap;
+}
+
+nav a:hover {
+  color: var(--on-board);
+}
+
+nav a.active {
+  background: var(--board-raised);
+  color: var(--on-board);
+}
+
+.user {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.user a {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-width: 0;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.user a:hover,
+.user a.active {
+  background: var(--board-raised);
+}
+
+/* A full name can be long. */
+.name {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--on-board-muted);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+button,
+button:hover:enabled {
+  flex: none;
+  margin-left: 0.4rem;
+  border-color: var(--board-line);
+  background: transparent;
+}
+
+button:hover:enabled {
+  background: var(--board-raised);
+}
+
+@media (max-width: 860px) {
+  header {
+    column-gap: 0.5rem;
+    padding: 0.5rem 1rem;
+  }
+
+  .visitor a {
+    padding-inline: 0.5rem;
+  }
+
+  /* A long name is cut off instead of pushing this onto a line of its own. */
+  .user {
+    flex: 1 1 0;
+    justify-content: flex-end;
+  }
+
+  .user small {
+    display: none;
+  }
+
+  .name {
+    max-width: none;
+  }
+
+  /* The links get their own line, which scrolls sideways if they do not fit. */
+  nav:not(.visitor) {
+    order: 1;
+    flex-basis: 100%;
+    margin: 0.4rem -0.8rem 0;
+    overflow-x: auto;
+  }
 }

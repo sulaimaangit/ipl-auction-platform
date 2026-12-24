@@ -1,0 +1,57 @@
+@if (auth.user(); as user) {
+  <main class="page">
+    <header class="who">
+      @if (user.teamName; as team) {
+        <app-crest class="large" [name]="team" [teamId]="user.teamId" />
+      }
+      <div>
+        <h1>{{ displayName(user) }}</h1>
+        <p class="muted">{{ role() }}</p>
+      </div>
+    </header>
+
+    <div class="columns">
+      <section class="panel stack">
+        <h2>Your details</h2>
+        <p class="muted">Only you and the admins can see your email and phone number.</p>
+        <app-user-details-form [user]="user" [error]="detailsError()" (save)="saveDetails($event)">
+          <div><button type="submit" [disabled]="savingDetails()">Save details</button></div>
+        </app-user-details-form>
+      </section>
+
+      <section class="panel stack">
+        <h2>Change password</h2>
+        <form
+          class="stack"
+          (ngSubmit)="newPasswordFields.valid() && changePassword(newPasswordFields)"
+        >
+          <label>
+            Current password
+            <input
+              id="currentPassword"
+              name="currentPassword"
+              type="password"
+              [(ngModel)]="currentPassword"
+              required
+              autocomplete="current-password"
+            />
+          </label>
+          <app-new-password #newPasswordFields [(password)]="newPassword">
+            New password
+          </app-new-password>
+          @if (passwordError()) {
+            <p class="message bad" role="alert">{{ passwordError() }}</p>
+          }
+          <div>
+            <button
+              type="submit"
+              [disabled]="!currentPassword() || !newPasswordFields.valid() || savingPassword()"
+            >
+              Change password
+            </button>
+          </div>
+        </form>
+      </section>
+    </div>
+  </main>
+}

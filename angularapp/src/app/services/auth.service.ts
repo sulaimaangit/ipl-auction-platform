@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, map, switchMap, tap } from 'rxjs';
 
-import { Role, User } from '../../models/user.model';
+import { Role, User, UserDetails } from '../../models/user.model';
 import { API_URL } from '../api';
 
 interface Session {
@@ -38,6 +38,21 @@ export class AuthService {
     return this.http
       .post<User>(`${API_URL}/user/register`, { username, password })
       .pipe(switchMap(() => this.login(username, password)));
+  }
+
+  updateProfile(details: UserDetails): Observable<User> {
+    return this.http.put<User>(`${API_URL}/user/me`, details).pipe(
+      tap((user) => {
+        const token = this.token();
+        if (token) {
+          this.store({ token, user });
+        }
+      }),
+    );
+  }
+
+  changePassword(currentPassword: string, newPassword: string): Observable<void> {
+    return this.http.put<void>(`${API_URL}/user/me/password`, { currentPassword, newPassword });
   }
 
   /** Picks up a role or team that an admin has changed since login. */

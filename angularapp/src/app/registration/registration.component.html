@@ -1,7 +1,7 @@
-<main class="narrow">
-  <div class="card">
-    <h1>Registration</h1>
-    <form #form="ngForm" (ngSubmit)="register()">
+<main class="page account">
+  <div class="panel">
+    <h1>Create an account</h1>
+    <form class="stack" #form="ngForm" (ngSubmit)="register()">
       <label>
         Username
         <input
@@ -15,53 +15,18 @@
         />
       </label>
       @if (usernameField.invalid && (usernameField.dirty || usernameField.touched)) {
-        <p class="error-message">
-          Username must be 3-50 letters, digits, dots, dashes or underscores
+        <p class="message bad">
+          Username must be 3-50 letters, digits, dots, dashes or underscores.
         </p>
       }
-      <label>
-        Password
-        <input
-          id="password"
-          name="password"
-          type="password"
-          [(ngModel)]="password"
-          #passwordField="ngModel"
-          required
-          autocomplete="new-password"
-        />
-      </label>
-      @if (!passwordIsComplex() && (passwordField.dirty || passwordField.touched)) {
-        <p class="error-message">
-          Password must be 8-72 characters, with an uppercase letter, a lowercase letter, a digit
-          and a special character
-        </p>
-      }
-      <label>
-        Confirm password
-        <input
-          id="confirmPassword"
-          name="confirmPassword"
-          type="password"
-          [(ngModel)]="confirmPassword"
-          #confirmField="ngModel"
-          required
-          autocomplete="new-password"
-        />
-      </label>
-      @if (!passwordsMatch() && (confirmField.dirty || confirmField.touched)) {
-        <p class="error-message">Passwords do not match</p>
-      }
+      <app-new-password #newPassword [(password)]="password" />
       @if (error()) {
-        <p class="error-message" role="alert">{{ error() }}</p>
+        <p class="message bad" role="alert">{{ error() }}</p>
       }
-      <button
-        type="submit"
-        [disabled]="form.invalid || !passwordIsComplex() || !passwordsMatch() || busy()"
-      >
-        Register
+      <button type="submit" [disabled]="form.invalid || !newPassword.valid() || busy()">
+        Create account
       </button>
     </form>
-    <p>Already registered? <a routerLink="/login">Log in</a></p>
+    <p>Already have an account? <a routerLink="/login">Log in</a></p>
   </div>
 </main>

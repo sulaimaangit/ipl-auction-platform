@@ -13,7 +13,16 @@ import { authInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
 import { requireLogin, requireRole } from './role.guard';
 
-const VIRAT: User = { id: 1, username: 'virat', role: 'BIDDER', teamId: null, teamName: null };
+const VIRAT: User = {
+  id: 1,
+  username: 'virat',
+  fullName: null,
+  email: null,
+  phone: null,
+  role: 'BIDDER',
+  teamId: null,
+  teamName: null,
+};
 
 describe('Login', () => {
   let auth: AuthService;
@@ -71,6 +80,17 @@ describe('Login', () => {
     auth.refresh();
     http.expectOne('/api/user/me').flush({ ...VIRAT, teamId: 7, teamName: 'RCB' });
     expect(auth.user()?.teamName).toBe('RCB');
+  });
+
+  it('keeps the login when the user changes their own name', () => {
+    logIn();
+    const details = { username: 'king', fullName: 'Virat K', email: '', phone: '' };
+    auth.updateProfile(details).subscribe();
+    const request = http.expectOne('/api/user/me');
+    expect(request.request.body).toEqual(details);
+    request.flush({ ...VIRAT, username: 'king', fullName: 'Virat K' });
+    expect(auth.user()?.username).toBe('king');
+    expect(auth.token()).toBe('abc');
   });
 
   it('sends the token with requests', () => {

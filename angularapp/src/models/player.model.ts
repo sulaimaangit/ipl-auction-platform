@@ -21,3 +21,12 @@ export interface Player {
 }
 
 export type PlayerDetails = Pick<Player, 'name' | 'age' | 'category' | 'biddingPrice'>;
+
+/** @param category one of CATEGORIES, or empty for all of them */
+export function filterPlayers(players: Player[], search: string, category = ''): Player[] {
+  const text = search.trim().toLowerCase();
+  return players.filter(
+    (player) =>
+      player.name.toLowerCase().includes(text) && (!category || player.category === category),
+  );
+}

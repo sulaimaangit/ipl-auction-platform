@@ -70,6 +70,81 @@ class AccountTests extends ApiTest {
     }
 
     @Test
+    void usersEditTheirOwnDetailsAndStayLoggedIn() throws Exception {
+        long id = id(post(null, "/api/user/register", credentials("virat", PASSWORD)));
+        String token = login("virat");
+
+        put(token, "/api/user/me", "{\"username\":\"king\",\"fullName\":\" Virat K \",\"email\":\"v@example.com\",\"phone\":\"\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.fullName").value("Virat K"))
+                .andExpect(jsonPath("$.phone").isEmpty())
+                .andExpect(jsonPath("$.role").value("BIDDER"));
+
+        get(token, "/api/user/me").andExpect(jsonPath("$.username").value("king"));
+        login("king");
+    }
+
+    @Test
+    void anOldTokenNeverOpensTheAccountOfWhoeverTakesTheOldUsername() throws Exception {
+        long renamed = id(post(null, "/api/user/register", credentials("virat", PASSWORD)));
+        String token = login("virat");
+        put(token, "/api/user/me", "{\"username\":\"king\"}").andExpect(status().isOk());
+        post(null, "/api/user/register", credentials("virat", PASSWORD)).andExpect(status().isCreated());
+
+        get(token, "/api/user/me").andExpect(jsonPath("$.id").value(renamed));
+    }
+
+    @Test
+    void aUsernameSomeoneElseHasIsRefusedButYourOwnMayChangeCase() throws Exception {
+        post(null, "/api/user/register", credentials("virat", PASSWORD));
+        post(null, "/api/user/register", credentials("rohit", PASSWORD));
+        String token = login("virat");
+
+        put(token, "/api/user/me", "{\"username\":\"ROHIT\"}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("That username is taken."));
+        put(token, "/api/user/me", "{\"username\":\"Virat\"}").andExpect(status().isOk());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"a b,x@example.com,", "virat,not-an-email,", "virat,x@example.com,call me"})
+    void badDetailsAreRejected(String username, String email, String phone) throws Exception {
+        put(admin, "/api/user/me", "{\"username\":\"" + username + "\",\"email\":\"" + email + "\",\"phone\":\""
+                + (phone == null ? "" : phone) + "\"}").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void onlyAdminsEditOtherPeoplesDetails() throws Exception {
+        long id = id(post(null, "/api/user/register", credentials("virat", PASSWORD)));
+        String details = "{\"username\":\"virat\",\"fullName\":\"Virat K\"}";
+
+        put(null, "/api/user/me", details).andExpect(status().isUnauthorized());
+        put(login("virat"), "/api/user/" + id + "/profile", details).andExpect(status().isForbidden());
+        put(organizer, "/api/user/" + id + "/profile", details).andExpect(status().isForbidden());
+        put(admin, "/api/user/" + id + "/profile", details).andExpect(status().isOk())
+                .andExpect(jsonPath("$.fullName").value("Virat K"));
+    }
+
+    @Test
+    void changingThePasswordNeedsTheCurrentOneAndAStrongNewOne() throws Exception {
+        post(null, "/api/user/register", credentials("virat", PASSWORD));
+        String token = login("virat");
+        String url = "/api/user/me/password";
+
+        put(token, url, "{\"currentPassword\":\"Wrong@1234\",\"newPassword\":\"New@12345\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("Your current password is not correct."));
+        put(token, url, "{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"weak\"}")
+                .andExpect(status().isBadRequest());
+        login("virat");
+
+        put(token, url, "{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"New@12345\"}")
+                .andExpect(status().isNoContent());
+        post(null, "/api/user/login", credentials("virat", PASSWORD)).andExpect(status().isUnauthorized());
+        post(null, "/api/user/login", credentials("virat", "New@12345")).andExpect(status().isOk());
+    }
+
+    @Test
     void onlyAdminsSeeUsersAndNobodySeesPasswords() throws Exception {
         get(null, "/api/user").andExpect(status().isUnauthorized());
         get(organizer, "/api/user").andExpect(status().isForbidden());

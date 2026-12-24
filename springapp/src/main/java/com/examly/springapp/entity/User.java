@@ -24,6 +24,10 @@ public class User {
     /** Always a hash, never the password itself. */
     private String password;
 
+    private String fullName;
+    private String email;
+    private String phone;
+
     @Enumerated(EnumType.STRING)
     private Role role;
 
@@ -50,6 +54,29 @@ public class User {
 
     public String getPassword() {
         return password;
+    }
+
+    public void setPassword(String passwordHash) {
+        this.password = passwordHash;
+    }
+
+    public void updateDetails(String username, String fullName, String email, String phone) {
+        this.username = username;
+        this.fullName = fullName;
+        this.email = email;
+        this.phone = phone;
+    }
+
+    public String getFullName() {
+        return fullName;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public String getPhone() {
+        return phone;
     }
 
     public Role getRole() {

@@ -1,0 +1,60 @@
+.team {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.25rem;
+  align-items: center;
+}
+
+.team > div {
+  flex: 1;
+  min-width: 12rem;
+  overflow-wrap: anywhere;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.side {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.panel h2 {
+  margin-bottom: 0.75rem;
+}
+
+.side p {
+  margin-top: 0.5rem;
+}
+
+dl {
+  margin: 0;
+}
+
+dl div {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.35rem 0;
+}
+
+dd {
+  margin: 0;
+  font-weight: 650;
+}
+
+.no-team {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  max-width: 36rem;
+}
+
+@media (max-width: 860px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -4,7 +4,7 @@ import { Observable } from 'rxjs';
 
 import { Player, PlayerDetails } from '../../models/player.model';
 import { Team, TeamDetails } from '../../models/team.model';
-import { Role, User } from '../../models/user.model';
+import { Role, User, UserDetails } from '../../models/user.model';
 import { API_URL } from '../api';
 
 @Injectable({ providedIn: 'root' })
@@ -43,6 +43,10 @@ export class AdminService {
 
   getUsers(): Observable<User[]> {
     return this.http.get<User[]>(`${API_URL}/user`);
+  }
+
+  updateUserDetails(userId: number, details: UserDetails): Observable<User> {
+    return this.http.put<User>(`${API_URL}/user/${userId}/profile`, details);
   }
 
   updateAccess(userId: number, role: Role, teamId: number | null): Observable<User> {

@@ -1,55 +1,81 @@
-<section class="card">
-  <h2>Users</h2>
-  <p class="muted">New accounts are bidders. They can bid once they have a team.</p>
-  <div class="table-scroll">
-    <table>
-      <thead>
-        <tr>
-          <th>Username</th>
-          <th>Role</th>
-          <th>Team</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (user of users(); track user.id) {
-          <tr>
-            <td>{{ user.username }}</td>
-            @if (editingId() === user.id) {
-              <td>
-                <select [(ngModel)]="role" aria-label="Role">
-                  @for (option of roles; track option) {
-                    <option [value]="option">{{ option }}</option>
-                  }
-                </select>
-              </td>
-              <td>
-                @if (role() === 'BIDDER') {
-                  <select [(ngModel)]="teamId" aria-label="Team">
-                    <option [ngValue]="null">No team</option>
-                    @for (team of teams(); track team.id) {
-                      <option [ngValue]="team.id">{{ team.name }}</option>
-                    }
-                  </select>
-                }
-              </td>
-              <td class="actions">
-                <button type="button" (click)="save(user)">Save</button>
-                <button type="button" class="secondary" (click)="cancel()">Cancel</button>
-              </td>
-            } @else {
-              <td>{{ user.role }}</td>
-              <td>{{ user.teamName ?? '-' }}</td>
-              <td class="actions">
-                <button type="button" class="secondary" (click)="edit(user)">Change</button>
-              </td>
-            }
-          </tr>
-        }
-      </tbody>
-    </table>
+<section class="panel">
+  <div class="panel-head">
+    <h2>Users</h2>
+    <p class="muted">Roles and teams are saved as soon as you choose.</p>
   </div>
   @if (error()) {
-    <p class="error-message" role="alert">{{ error() }}</p>
+    <p class="message bad" role="alert">{{ error() }}</p>
   }
+  @if (withoutTeam(); as count) {
+    <p class="message warning">
+      {{ count === 1 ? '1 bidder has' : count + ' bidders have' }} no team yet, so they can only
+      watch.
+    </p>
+  }
+  <ul>
+    @for (user of users(); track user.id) {
+      <li>
+        <div class="who">
+          <strong>{{ user.username }}</strong>
+          @if (contactDetails(user); as contact) {
+            <span class="muted">{{ contact }}</span>
+          }
+        </div>
+        <select
+          #role
+          [attr.aria-label]="'Role of ' + user.username"
+          (change)="changeRole(user, role)"
+        >
+          @for (option of roles; track option) {
+            <option [value]="option" [selected]="option === user.role">
+              {{ roleNames[option] }}
+            </option>
+          }
+        </select>
+        @if (user.role === 'BIDDER') {
+          <select
+            #team
+            [attr.aria-label]="'Team of ' + user.username"
+            [class.missing]="user.teamId === null"
+            (change)="changeTeam(user, team)"
+          >
+            <option value="" [selected]="user.teamId === null">No team</option>
+            @for (option of teams(); track option.id) {
+              <option [value]="option.id" [selected]="option.id === user.teamId">
+                {{ option.name }}
+              </option>
+            }
+          </select>
+        } @else {
+          <span class="muted">Does not bid</span>
+        }
+        <button
+          type="button"
+          class="secondary small"
+          [attr.aria-label]="'Edit details of ' + user.username"
+          (click)="edit(user)"
+        >
+          Edit
+        </button>
+      </li>
+    }
+  </ul>
 </section>
+
+<dialog #dialog aria-labelledby="user-dialog-title" (close)="editing.set(null)">
+  @if (editing(); as user) {
+    <div class="stack">
+      <h2 id="user-dialog-title">Edit {{ user.username }}</h2>
+      <app-user-details-form
+        [user]="user"
+        [error]="detailsError()"
+        (save)="saveDetails(user, $event)"
+      >
+        <div class="dialog-actions">
+          <button type="button" class="secondary" (click)="dialog.close()">Close</button>
+          <button type="submit">Save changes</button>
+        </div>
+      </app-user-details-form>
+    </div>
+  }
+</dialog>
