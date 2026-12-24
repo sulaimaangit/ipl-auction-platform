@@ -1,0 +1,63 @@
+.panel-head {
+  margin: 0;
+}
+
+.setup {
+  padding: 1.25rem;
+  border-radius: var(--radius);
+  background: var(--lamp-tint);
+}
+
+.setup ol {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.75rem 0 0;
+  padding-left: 1.4rem;
+}
+
+.setup a {
+  color: var(--ink);
+}
+
+.setup .done a {
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+.setup span {
+  margin-left: 0.5rem;
+  color: var(--green-dark);
+  font-weight: 650;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.tabs a {
+  padding: 0.65rem 1.1rem;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  color: var(--ink);
+}
+
+/* Joined to the panel below it. */
+.tabs a.active {
+  position: relative;
+  margin-bottom: -1px;
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.tabs span {
+  color: var(--muted);
+  font-weight: 400;
+}

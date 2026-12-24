@@ -1,9 +1,55 @@
-<main>
-  <h1>Admin Panel</h1>
+<main class="page">
+  <header class="panel-head">
+    <h1>Admin</h1>
+    <a class="button" routerLink="/auction">Go to the auction</a>
+  </header>
+
   @if (error()) {
-    <p class="error-message" role="alert">{{ error() }}</p>
+    <p class="message bad" role="alert">{{ error() }}</p>
   }
-  <app-team [teams]="teams()" (changed)="loadTeams()" />
-  <app-player [players]="players()" (changed)="loadPlayers()" />
-  <app-users [users]="users()" [teams]="teams()" (changed)="loadUsers()" />
+
+  @if (loaded() && !ready()) {
+    <section class="setup">
+      <h2>Before the first auction</h2>
+      <ol>
+        @for (step of setupSteps(); track step.tab) {
+          <li [class.done]="step.done">
+            <a routerLink="/admin" [queryParams]="{ tab: step.tab }">{{ step.text }}</a>
+            @if (step.done) {
+              <span>Done</span>
+            }
+          </li>
+        }
+      </ol>
+    </section>
+  }
+
+  <div>
+    <nav class="tabs" aria-label="Admin sections">
+      @for (tab of tabs(); track tab.id) {
+        <a
+          routerLink="/admin"
+          [queryParams]="{ tab: tab.id }"
+          [class.active]="tab.id === activeTab()"
+          [attr.aria-current]="tab.id === activeTab() ? 'page' : null"
+        >
+          {{ tab.label }} <span class="number">{{ tab.count }}</span>
+        </a>
+      }
+    </nav>
+
+    @if (loaded()) {
+      @switch (activeTab()) {
+        @case ('players') {
+          <app-player [players]="players()!" (changed)="loadPlayers()" />
+        }
+        @case ('users') {
+          <app-users [users]="users()!" [teams]="teams()!" (changed)="loadUsers()" />
+        }
+        @default {
+          <app-team [teams]="teams()!" (changed)="loadTeams()" />
+        }
+      }
+    }
+  </div>
 </main>

@@ -1,54 +1,83 @@
-<section class="card">
-  <h2>Players</h2>
-  <div class="table-scroll">
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th class="number">Age</th>
-          <th>Category</th>
-          <th class="number">Base price</th>
-          <th>Team</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (player of players(); track player.id) {
-          <tr>
-            <td>{{ player.name }}</td>
-            <td class="number">{{ player.age }}</td>
-            <td>{{ player.category }}</td>
-            <td class="number">{{ player.biddingPrice | number }}</td>
-            <td>
-              @if (player.sold) {
-                {{ player.teamName }} ({{ player.soldPrice | number }})
-              } @else {
-                <span class="muted">Unsold</span>
-              }
-            </td>
-            <td class="actions">
-              <button type="button" class="secondary" (click)="edit(player)">Edit</button>
-              <button type="button" class="secondary" (click)="delete(player)">Delete</button>
-            </td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="6" class="muted">No players yet.</td>
-          </tr>
-        }
-      </tbody>
-    </table>
+<section class="panel">
+  <div class="panel-head">
+    <h2>Players</h2>
+    <button type="button" (click)="add()">Add player</button>
   </div>
+  @if (error()) {
+    <p class="message bad" role="alert">{{ error() }}</p>
+  }
+  @if (players().length) {
+    <div class="toolbar">
+      <input
+        type="search"
+        placeholder="Search by name"
+        aria-label="Search by name"
+        [(ngModel)]="search"
+      />
+      <select aria-label="Show" [(ngModel)]="show">
+        <option value="all">All players</option>
+        <option value="unsold">Unsold</option>
+        <option value="sold">Sold</option>
+      </select>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th class="wide">Category</th>
+            <th class="number wide">Age</th>
+            <th class="number">Base price</th>
+            <th class="wide">Team</th>
+            <th><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (player of shownPlayers(); track player.id) {
+            <tr>
+              <td>
+                <strong>{{ player.name }}</strong>
+              </td>
+              <td class="wide">{{ player.category }}</td>
+              <td class="number wide">{{ player.age }}</td>
+              <td class="number">{{ player.biddingPrice | money }}</td>
+              <td class="wide">
+                @if (player.teamName; as team) {
+                  <span class="with-crest">
+                    <app-crest [name]="team" [teamId]="player.teamId" />
+                    {{ team }}, {{ player.soldPrice | money }}
+                  </span>
+                } @else {
+                  <span class="muted">Unsold</span>
+                }
+              </td>
+              <td class="actions">
+                <button type="button" class="secondary small" (click)="edit(player)">Edit</button>
+                <button type="button" class="danger small" (click)="delete(player)">Delete</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="6" class="empty">No player matches that.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="empty">No players yet. Add everyone who will be up for auction.</p>
+  }
+</section>
 
-  <h3>{{ editingId() === null ? 'Add a player' : 'Edit player' }}</h3>
-  <form #form="ngForm" class="inline" (ngSubmit)="save()">
+<dialog #dialog aria-labelledby="player-dialog-title">
+  <form #form="ngForm" (ngSubmit)="save()">
+    <h2 id="player-dialog-title">{{ editingId() === null ? 'Add a player' : 'Edit player' }}</h2>
+    @if (added()) {
+      <p class="message good" role="status">{{ added() }} added. Add another, or close this.</p>
+    }
     <label>
       Player name
-      <input name="playerName" [(ngModel)]="name" required maxlength="100" />
-    </label>
-    <label>
-      Age
-      <input name="playerAge" type="number" [(ngModel)]="age" required min="10" max="70" />
+      <input name="playerName" [(ngModel)]="name" required maxlength="100" autocomplete="off" />
     </label>
     <label>
       Category
@@ -60,7 +89,11 @@
       </select>
     </label>
     <label>
-      Base price
+      Age
+      <input name="playerAge" type="number" [(ngModel)]="age" required min="10" max="70" />
+    </label>
+    <label>
+      Base price (₹)
       <input
         name="playerBiddingPrice"
         type="number"
@@ -70,14 +103,14 @@
         step="any"
       />
     </label>
-    <button type="submit" [disabled]="form.invalid">
-      {{ editingId() === null ? 'Add' : 'Save' }}
-    </button>
-    @if (editingId() !== null) {
-      <button type="button" class="secondary" (click)="clearForm()">Cancel</button>
+    @if (formError()) {
+      <p class="message bad" role="alert">{{ formError() }}</p>
     }
+    <div class="dialog-actions">
+      <button type="button" class="secondary" (click)="dialog.close()">Close</button>
+      <button type="submit" [disabled]="form.invalid">
+        {{ editingId() === null ? 'Add player' : 'Save changes' }}
+      </button>
+    </div>
   </form>
-  @if (error()) {
-    <p class="error-message" role="alert">{{ error() }}</p>
-  }
-</section>
+</dialog>

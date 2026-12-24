@@ -34,6 +34,7 @@ import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
         "app.admin.username=",
         "app.admin.password=",
         "app.jwt.secret=",
+        "app.auction.min-increment=100",
         // Tests close expired auctions themselves.
         "app.auction.close-check-interval=1h",
 })

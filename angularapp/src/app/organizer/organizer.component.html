@@ -1,126 +1,138 @@
-<main>
-  <h1>Organizer Panel</h1>
+<main class="page">
+  <header class="page-head">
+    <h1>Organizer</h1>
+    <p class="muted">Pick who is auctioned next, or manage the players teams already have.</p>
+  </header>
   @if (error()) {
-    <p class="error-message" role="alert">{{ error() }}</p>
+    <p class="message bad" role="alert">{{ error() }}</p>
   }
 
-  <section class="card">
-    <h2>Unsold Players</h2>
-    <label>
-      Filter by category
-      <select [ngModel]="category()" (ngModelChange)="filterBy($event)">
-        @for (option of categories; track option) {
-          <option [value]="option">{{ option }}</option>
-        }
-      </select>
-    </label>
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Player</th>
-            <th>Category</th>
-            <th class="number">Base price</th>
-            <th>Auction</th>
-            <th>Or sell at base price</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (player of unsoldPlayers(); track player.id) {
-            <tr>
-              <td>{{ player.name }} ({{ player.age }})</td>
-              <td>{{ player.category }}</td>
-              <td class="number">{{ player.biddingPrice | number }}</td>
-              <td>
-                <button type="button" (click)="startAuction(player)">Start auction</button>
-              </td>
-              <td>
-                <div class="inline">
-                  <select #team [attr.aria-label]="'Team for ' + player.name">
-                    @for (option of teams(); track option.id) {
-                      <option [value]="option.id">
-                        {{ option.name }} ({{ option.remainingBudget | number }} left)
-                      </option>
-                    }
-                  </select>
-                  <button
-                    type="button"
-                    class="secondary"
-                    [disabled]="teams().length === 0"
-                    (click)="assign(player, team.value)"
-                  >
-                    Assign
-                  </button>
-                </div>
-              </td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="5" class="muted">No unsold players in this category.</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="card">
-    <h2>Teams</h2>
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Team</th>
-            <th class="number">Budget</th>
-            <th class="number">Left to spend</th>
-            <th class="number">Players</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (team of teams(); track team.id) {
-            <tr>
-              <td>{{ team.name }}</td>
-              <td class="number">{{ team.maximumBudget | number }}</td>
-              <td class="number">{{ team.remainingBudget | number }}</td>
-              <td class="number">{{ team.playerCount }}</td>
-              <td class="actions">
-                <button type="button" class="secondary" (click)="showTeam(team)">Players</button>
-              </td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="5" class="muted">No teams yet.</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  @if (selectedTeam(); as team) {
-    <section class="card">
-      <h2>{{ team.name }} players</h2>
-      <div class="table-scroll">
-        <table>
-          <tbody>
-            @for (player of teamPlayers(); track player.id) {
-              <tr>
-                <td>{{ player.name }}</td>
-                <td>{{ player.category }}</td>
-                <td class="number">{{ player.soldPrice | number }}</td>
-                <td class="actions">
-                  <button type="button" class="secondary" (click)="release(player)">Release</button>
-                </td>
-              </tr>
-            } @empty {
-              <tr>
-                <td class="muted">No players yet.</td>
-              </tr>
+  <div class="columns">
+    <section class="panel">
+      <h2>Unsold players</h2>
+      @if (unsold().length) {
+        <div class="toolbar">
+          <input
+            type="search"
+            placeholder="Search by name"
+            aria-label="Search by name"
+            [(ngModel)]="search"
+          />
+          <select aria-label="Category" [(ngModel)]="category">
+            <option value="">All categories</option>
+            @for (option of categories; track option) {
+              <option [value]="option">{{ option }}</option>
             }
-          </tbody>
-        </table>
-      </div>
+          </select>
+        </div>
+        <ul>
+          @for (player of shownPlayers(); track player.id) {
+            <li>
+              <span class="who">
+                <strong>{{ player.name }}</strong>
+                <small>{{ player.category }}, age {{ player.age }}</small>
+              </span>
+              <span class="number">{{ player.biddingPrice | money }}</span>
+              <span class="row">
+                <button
+                  type="button"
+                  class="small"
+                  [attr.aria-label]="'Start auction for ' + player.name"
+                  (click)="startAuction(player)"
+                >
+                  Start auction
+                </button>
+                <button
+                  type="button"
+                  class="secondary small"
+                  [disabled]="!teams().length"
+                  [attr.aria-label]="'Sell ' + player.name + ' at base price'"
+                  (click)="chooseBuyer(player)"
+                >
+                  Sell at base price
+                </button>
+              </span>
+            </li>
+          } @empty {
+            <li class="muted">No unsold player matches that.</li>
+          }
+        </ul>
+      } @else if (loaded()) {
+        <p class="empty">
+          {{
+            players().length ? 'Every player has been sold.' : 'No players yet. An admin adds them.'
+          }}
+        </p>
+      }
     </section>
-  }
+
+    <section class="panel">
+      <h2>Squads</h2>
+      @for (squad of squads(); track squad.team.id) {
+        <details>
+          <summary>
+            <app-crest [name]="squad.team.name" [teamId]="squad.team.id" />
+            <span class="who">
+              <strong>{{ squad.team.name }}</strong>
+              <small>
+                {{ squad.players.length }} {{ squad.players.length === 1 ? 'player' : 'players' }}
+              </small>
+            </span>
+            <app-purse [team]="squad.team" />
+          </summary>
+          <ul>
+            @for (player of squad.players; track player.id) {
+              <li>
+                <span class="who">
+                  {{ player.name }}
+                  <small>{{ player.category }}</small>
+                </span>
+                <span class="number">{{ player.soldPrice | money }}</span>
+                <button
+                  type="button"
+                  class="danger small"
+                  [attr.aria-label]="'Release ' + player.name"
+                  (click)="release(player)"
+                >
+                  Release
+                </button>
+              </li>
+            } @empty {
+              <li class="muted">No players yet.</li>
+            }
+          </ul>
+        </details>
+      } @empty {
+        <p class="empty">No teams yet. An admin adds them.</p>
+      }
+    </section>
+  </div>
 </main>
+
+<dialog #dialog aria-labelledby="sell-title" (close)="selling.set(null)">
+  @if (selling(); as player) {
+    <div class="stack">
+      <h2 id="sell-title">Sell {{ player.name }} without an auction</h2>
+      <p>The team you choose pays the base price of {{ player.biddingPrice | money }}.</p>
+      <ul class="buyers">
+        @for (team of teams(); track team.id) {
+          <li>
+            <button
+              type="button"
+              class="secondary"
+              [disabled]="team.remainingBudget < player.biddingPrice"
+              (click)="sell(player, team)"
+            >
+              <app-crest [name]="team.name" [teamId]="team.id" />
+              <span class="who">{{ team.name }}</span>
+              <span class="number">{{ team.remainingBudget | money }} left</span>
+            </button>
+          </li>
+        }
+      </ul>
+      <div class="dialog-actions">
+        <button type="button" class="secondary" (click)="dialog.close()">Go back</button>
+      </div>
+    </div>
+  }
+</dialog>

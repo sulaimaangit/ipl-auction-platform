@@ -1,7 +1,7 @@
-<main class="narrow">
-  <div class="card">
-    <h1>Login</h1>
-    <form #form="ngForm" (ngSubmit)="login()">
+<main class="page account">
+  <div class="panel">
+    <h1>Log in</h1>
+    <form class="stack" #form="ngForm" (ngSubmit)="login()">
       <label>
         Username
         <input
@@ -24,10 +24,10 @@
         />
       </label>
       @if (error()) {
-        <p class="error-message" role="alert">{{ error() }}</p>
+        <p class="message bad" role="alert">{{ error() }}</p>
       }
-      <button type="submit" [disabled]="form.invalid || busy()">Login</button>
+      <button type="submit" [disabled]="form.invalid || busy()">Log in</button>
     </form>
-    <p>No account yet? <a routerLink="/register">Register</a></p>
+    <p>No account yet? <a routerLink="/register">Create one</a></p>
   </div>
 </main>

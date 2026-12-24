@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.examly.springapp.dto.LoginRequest;
 import com.examly.springapp.dto.LoginResponse;
+import com.examly.springapp.dto.PasswordChangeRequest;
+import com.examly.springapp.dto.ProfileRequest;
 import com.examly.springapp.dto.RegisterRequest;
 import com.examly.springapp.dto.UserAccessRequest;
 import com.examly.springapp.dto.UserResponse;
@@ -48,9 +50,25 @@ public class UserController {
         return userService.getUser(principal.getName());
     }
 
+    @PutMapping("/me")
+    public UserResponse updateOwnProfile(@Valid @RequestBody ProfileRequest request, Principal principal) {
+        return userService.updateOwnProfile(principal.getName(), request);
+    }
+
+    @PutMapping("/me/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(@Valid @RequestBody PasswordChangeRequest request, Principal principal) {
+        userService.changePassword(principal.getName(), request);
+    }
+
     @GetMapping
     public List<UserResponse> getAllUsers() {
         return userService.getAllUser();
+    }
+
+    @PutMapping("/{userId}/profile")
+    public UserResponse updateProfile(@PathVariable Long userId, @Valid @RequestBody ProfileRequest request) {
+        return userService.updateProfile(userId, request);
     }
 
     @PutMapping("/{userId}/access")

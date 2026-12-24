@@ -1,163 +1,306 @@
 <main>
-  <h1>Auction</h1>
-  @if (!connected()) {
-    <p class="error-message" role="status">Connection lost. Reconnecting...</p>
-  }
+  <h1 class="sr-only">Auction</h1>
 
-  @if (auction(); as auction) {
-    <section class="card">
-      <div class="heading">
-        <div>
-          <h2>{{ auction.player.name }}</h2>
-          <p class="muted">
-            {{ auction.player.category }}, age {{ auction.player.age }}. Base price
-            {{ auction.startingPrice | number }}
+  <div class="board">
+    <div class="board-inner">
+      <section class="lot" aria-label="Player up for auction">
+        @if (!connected()) {
+          <p class="offline" role="status">Connection lost. Reconnecting...</p>
+        }
+        @if (auction(); as auction) {
+          <p class="on-board-muted">
+            Lot {{ auction.id }}: {{ auction.player.category }}, age {{ auction.player.age }}, base
+            price
+            {{ auction.startingPrice | money }}
           </p>
-        </div>
+          <h2>{{ auction.player.name }}</h2>
+
+          <div
+            class="price"
+            [class.faded]="auction.currentPrice === null || (!live() && auction.status !== 'SOLD')"
+          >
+            <app-price-board [amount]="auction.currentPrice ?? auction.startingPrice" />
+            @if (auction.status !== 'LIVE') {
+              <span class="stamp" [class.sold]="auction.status === 'SOLD'" aria-hidden="true">
+                {{ auction.status === 'SOLD' ? 'Sold' : 'Unsold' }}
+              </span>
+            }
+          </div>
+
+          <p class="holder" aria-live="polite">
+            @switch (auction.status) {
+              @case ('LIVE') {
+                @if (auction.highestTeamName; as team) {
+                  <app-crest [name]="team" [teamId]="auction.highestTeamId" />
+                  {{ team }} has the highest bid
+                } @else {
+                  No bids yet. Bidding opens at the base price.
+                }
+              }
+              @case ('SOLD') {
+                <app-crest [name]="auction.highestTeamName!" [teamId]="auction.highestTeamId" />
+                Sold to {{ auction.highestTeamName }} for {{ auction.currentPrice | money }}
+              }
+              @case ('CANCELLED') {
+                Auction cancelled. {{ auction.player.name }} stays unsold.
+              }
+              @default {
+                Nobody bid. {{ auction.player.name }} stays unsold.
+              }
+            }
+          </p>
+        } @else if (loaded()) {
+          <h2>No auction has started yet</h2>
+          <p class="on-board-muted">This page updates by itself when one does.</p>
+        }
+      </section>
+
+      <section class="desk" [attr.aria-label]="isStaff() ? 'Auction controls' : 'Your bid'">
         @if (live()) {
-          <div class="countdown" [class.urgent]="secondsLeft() <= 10" role="timer">
-            {{ secondsLeft() }}s
+          <div class="clock" [class.urgent]="secondsLeft() <= 10">
+            <span>Time left</span>
+            <strong role="timer">{{ secondsLeft() }}s</strong>
+            <span class="clock-bar">
+              <span [style.transform]="'scaleX(' + shareOfTimeLeft() + ')'"></span>
+            </span>
           </div>
         }
-      </div>
 
-      <p class="price" aria-live="polite">
-        @switch (auction.status) {
-          @case ('LIVE') {
-            @if (auction.currentPrice === null) {
-              No bids yet
-            } @else {
-              {{ auction.currentPrice | number }} by {{ auction.highestTeamName }}
-            }
-          }
-          @case ('SOLD') {
-            Sold to {{ auction.highestTeamName }} for {{ auction.currentPrice | number }}
-          }
-          @case ('CANCELLED') {
-            Auction cancelled
-          }
-          @default {
-            Unsold
-          }
+        @if (error()) {
+          <p class="message bad" role="alert">{{ error() }}</p>
         }
-      </p>
 
-      @if (live() && auth.hasRole('BIDDER')) {
-        @if (myTeam(); as team) {
-          @if (leading()) {
-            <p class="success-message">Your team has the highest bid.</p>
-          } @else {
-            <form class="inline" (ngSubmit)="placeBid(auction)">
-              <label>
-                Your bid for {{ team.name }} ({{ team.remainingBudget | number }} left)
-                <input name="amount" type="number" [(ngModel)]="amount" step="any" />
-              </label>
-              @if (bidTooLow()) {
-                <button
-                  type="button"
-                  class="secondary"
-                  (click)="amount.set(auction.minimumNextBid)"
-                >
-                  Raise to {{ auction.minimumNextBid | number }}
-                </button>
-              }
+        @if (isStaff()) {
+          @if (live()) {
+            @if (auction(); as auction) {
+              <p>
+                @if (auction.highestTeamName) {
+                  {{ auction.highestTeamName }} gets {{ auction.player.name }} when time runs out.
+                  You can also end it now.
+                } @else {
+                  Without a bid, {{ auction.player.name }} stays unsold when time runs out.
+                }
+              </p>
               <button
-                type="submit"
-                [disabled]="bidTooLow() || overBudget() || busy() || secondsLeft() === 0"
+                type="button"
+                class="main-action"
+                [disabled]="busy()"
+                (click)="close(auction)"
               >
-                Bid {{ amount() | number }}
+                @if (auction.highestTeamName) {
+                  Sell now for {{ auction.currentPrice | money }}
+                } @else {
+                  Close as unsold
+                }
               </button>
-            </form>
-            @if (overBudget()) {
-              <p class="error-message">That is more than your team has left.</p>
+              <button type="button" class="danger" [disabled]="busy()" (click)="cancel(auction)">
+                Cancel auction
+              </button>
+            }
+          } @else if (loaded()) {
+            <h3>Choose the next player</h3>
+            @if (waitingPlayers().length) {
+              <div class="filters">
+                <input
+                  type="search"
+                  placeholder="Search by name"
+                  aria-label="Search by name"
+                  [(ngModel)]="search"
+                />
+                <select aria-label="Category" [(ngModel)]="category">
+                  <option value="">All categories</option>
+                  @for (option of categories; track option) {
+                    <option [value]="option">{{ option }}</option>
+                  }
+                </select>
+              </div>
+              <ul class="queue">
+                @for (player of matchingPlayers(); track player.id) {
+                  <li>
+                    <span>
+                      <strong>{{ player.name }}</strong>
+                      <small>{{ player.category }}, {{ player.biddingPrice | money }}</small>
+                    </span>
+                    <button
+                      type="button"
+                      class="small"
+                      [disabled]="busy()"
+                      [attr.aria-label]="'Start auction for ' + player.name"
+                      (click)="start(player)"
+                    >
+                      Start auction
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="muted">No unsold player matches that.</li>
+                }
+              </ul>
+            } @else if (playersLoaded()) {
+              <p>
+                {{ players().length ? 'Every player has been sold.' : 'There are no players yet.' }}
+              </p>
+              @if (auth.hasRole('ADMIN')) {
+                <a class="button" routerLink="/admin" [queryParams]="{ tab: 'players' }">
+                  Add players
+                </a>
+              }
             }
           }
-        } @else if (!auth.user()?.teamId) {
-          <p class="muted">To bid, ask an admin to assign you to a team.</p>
-        }
-      }
-
-      @if (live() && isStaff()) {
-        <p class="inline">
-          <button type="button" [disabled]="busy()" (click)="close(auction)">
-            {{ auction.currentPrice === null ? 'Close as unsold' : 'Sell now' }}
-          </button>
-          <button type="button" class="secondary" [disabled]="busy()" (click)="cancel(auction)">
-            Cancel auction
-          </button>
-        </p>
-      }
-
-      @if (auction.bids.length) {
-        <h3>Bids</h3>
-        <ol>
-          @for (bid of auction.bids; track bid.amount) {
-            <li>
-              {{ bid.teamName }}: {{ bid.amount | number }}
-              <span class="muted">at {{ bid.placedAt | date: 'mediumTime' }}</span>
-            </li>
-          }
-        </ol>
-      }
-    </section>
-  } @else if (loaded()) {
-    <section class="card">
-      <p>No auction has started yet. This page updates by itself when one does.</p>
-    </section>
-  }
-
-  @if (error()) {
-    <p class="error-message" role="alert">{{ error() }}</p>
-  }
-
-  @if (loaded() && isStaff() && !live()) {
-    <section class="card">
-      <h2>Start the next auction</h2>
-      @if (unsoldPlayers().length) {
-        <form class="inline" (ngSubmit)="start()">
-          <label>
-            Player
-            <select name="player" [(ngModel)]="playerToAuction">
-              @for (player of unsoldPlayers(); track player.id) {
-                <option [ngValue]="player.id">
-                  {{ player.name }} ({{ player.category }}, {{ player.biddingPrice | number }})
-                </option>
+        } @else {
+          @if (myTeam(); as team) {
+            @if (live()) {
+              @if (auction(); as auction) {
+                @if (leading()) {
+                  <p class="message good standing">
+                    <strong>Your team has the highest bid.</strong>
+                    You win {{ auction.player.name }} for {{ auction.currentPrice | money }} if
+                    nobody goes higher. That leaves
+                    {{ team.remainingBudget - auction.currentPrice! | money }}.
+                  </p>
+                } @else {
+                  <p class="message standing" [class.warning]="outbid()">
+                    <strong>
+                      @if (outbid()) {
+                        {{ auction.highestTeamName }} has outbid you.
+                      } @else {
+                        Bid {{ auction.minimumNextBid | money }} or more to lead.
+                      }
+                    </strong>
+                  </p>
+                  @if (pricedOut()) {
+                    <p class="message bad">
+                      The next bid is {{ auction.minimumNextBid | money }}. That is more than your
+                      team has left.
+                    </p>
+                  } @else {
+                    <form (ngSubmit)="placeBid(auction)">
+                      <div class="quick-bids" role="group" aria-label="Quick amounts">
+                        @for (option of quickBids(); track $index) {
+                          <button
+                            type="button"
+                            class="secondary"
+                            [attr.aria-pressed]="amount() === option"
+                            [disabled]="option > budget()"
+                            (click)="amount.set(option)"
+                          >
+                            {{ option | money }}
+                          </button>
+                        }
+                      </div>
+                      <label>
+                        Your bid (₹)
+                        <input name="amount" type="number" [(ngModel)]="amount" step="any" />
+                        <small [class.problem]="overBudget()">
+                          @if (overBudget()) {
+                            That is more than your team has left.
+                          } @else if (bidTooLow()) {
+                            This is below the next possible bid.
+                          } @else {
+                            Leaves {{ budget() - (amount() ?? 0) | money }} for other players
+                          }
+                        </small>
+                      </label>
+                      @if (bidTooLow()) {
+                        <button
+                          type="button"
+                          class="main-action raise"
+                          (click)="amount.set(auction.minimumNextBid)"
+                        >
+                          Raise to {{ auction.minimumNextBid | money }}
+                        </button>
+                      } @else {
+                        <button
+                          type="submit"
+                          class="main-action"
+                          [disabled]="overBudget() || busy() || secondsLeft() === 0"
+                        >
+                          Bid {{ amount() | money }}
+                        </button>
+                      }
+                    </form>
+                  }
+                }
               }
-            </select>
-          </label>
-          <button type="submit" [disabled]="busy()">Start auction</button>
-        </form>
-      } @else {
-        <p class="muted">There are no unsold players.</p>
-      }
-    </section>
-  }
-
-  <section class="card">
-    <h2>Teams</h2>
-    <div class="table-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Team</th>
-            <th class="number">Players</th>
-            <th class="number">Left to spend</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (team of teams(); track team.id) {
-            <tr>
-              <td>{{ team.name }}</td>
-              <td class="number">{{ team.playerCount }}</td>
-              <td class="number">{{ team.remainingBudget | number }}</td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="3" class="muted">No teams yet.</td>
-            </tr>
+            } @else if (loaded()) {
+              @if (auction()?.status === 'SOLD' && leading()) {
+                <p class="message good standing">
+                  <strong>You won {{ auction()?.player?.name }}!</strong>
+                  <a routerLink="/my-team">See your squad</a>
+                </p>
+              }
+              <h3>Waiting for the next player</h3>
+              <p class="muted">Your bidding buttons appear here as soon as the auction starts.</p>
+            }
+            <div class="my-purse">
+              <app-crest [name]="team.name" [teamId]="team.id" />
+              <app-purse [team]="team" />
+            </div>
+          } @else if (!auth.user()?.teamId) {
+            <h3>You're watching</h3>
+            <p>
+              To bid, ask an admin to assign you to a team. Your bidding buttons then appear here.
+            </p>
           }
-        </tbody>
-      </table>
+        }
+      </section>
+
+      @if (auction()?.bids?.length) {
+        <section class="bids">
+          <h3>Bids</h3>
+          <ol class="list" tabindex="0" aria-label="Bids, highest first">
+            @for (bid of auction()?.bids; track bid.amount) {
+              <li>
+                <app-crest [name]="bid.teamName" [teamId]="teamId(bid.teamName)" />
+                <span>{{ bid.teamName }}</span>
+                <small>{{ bid.placedAt | date: 'mediumTime' }}</small>
+                <strong class="number">{{ bid.amount | money }}</strong>
+              </li>
+            }
+          </ol>
+        </section>
+      }
     </div>
-  </section>
+  </div>
+
+  <div class="page floor">
+    <section class="panel">
+      <h2>Teams</h2>
+      <ul class="list teams">
+        @for (team of teams(); track team.id) {
+          <li>
+            <app-crest [name]="team.name" [teamId]="team.id" />
+            <span>
+              {{ team.name }}
+              <small>
+                {{ team.id === myTeam()?.id ? 'Your team, ' : '' }}{{ team.playerCount }}
+                {{ team.playerCount === 1 ? 'player' : 'players' }}
+              </small>
+            </span>
+            <app-purse compact [team]="team" />
+          </li>
+        } @empty {
+          <li class="empty">No teams yet.</li>
+        }
+      </ul>
+    </section>
+
+    @if (live() || !isStaff()) {
+      <section class="panel">
+        <h2>{{ waitingPlayers().length }} still to come</h2>
+        <ul class="list scroll" tabindex="0" aria-label="Players still to come">
+          @for (player of waitingPlayers(); track player.id) {
+            <li>
+              <span>
+                {{ player.name }}
+                <small>{{ player.category }}</small>
+              </span>
+              <span class="number">{{ player.biddingPrice | money }}</span>
+            </li>
+          } @empty {
+            <li class="empty">No unsold players are left.</li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
 </main>

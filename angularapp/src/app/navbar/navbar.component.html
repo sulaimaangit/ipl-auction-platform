@@ -1,23 +1,38 @@
-<nav>
-  <a routerLink="/home" class="brand">BidPavilion</a>
+<header>
+  <a routerLink="/home" class="brand">
+    <img src="favicon.svg" alt="" width="32" height="32" />
+    BidPavilion
+  </a>
   @if (auth.user(); as user) {
-    <a routerLink="/auction" routerLinkActive="active">Auction</a>
-    <a routerLink="/history" routerLinkActive="active">History</a>
-    @if (auth.hasRole('ORGANIZER', 'ADMIN')) {
-      <a routerLink="/organizer" routerLinkActive="active">Organizer</a>
-    }
-    @if (auth.hasRole('ADMIN')) {
-      <a routerLink="/admin" routerLinkActive="active">Admin</a>
-    }
-    <span class="user"
-      >{{ user.username }}
-      @if (user.teamName) {
-        ({{ user.teamName }})
+    <nav aria-label="Main">
+      <a routerLink="/auction" routerLinkActive="active">Auction</a>
+      @if (user.role === 'BIDDER') {
+        <a routerLink="/my-team" routerLinkActive="active">My team</a>
       }
-    </span>
-    <button type="button" (click)="logout()">Log out</button>
+      <a routerLink="/history" routerLinkActive="active">History</a>
+      @if (auth.hasRole('ORGANIZER', 'ADMIN')) {
+        <a routerLink="/organizer" routerLinkActive="active">Organizer</a>
+      }
+      @if (auth.hasRole('ADMIN')) {
+        <a routerLink="/admin" routerLinkActive="active">Admin</a>
+      }
+    </nav>
+    <div class="user">
+      <a routerLink="/profile" routerLinkActive="active" title="Your profile">
+        @if (user.teamName; as team) {
+          <app-crest [name]="team" [teamId]="user.teamId" />
+        }
+        <span class="name">
+          {{ displayName(user) }}
+          <small>{{ user.teamName ?? 'Your profile' }}</small>
+        </span>
+      </a>
+      <button type="button" class="small" (click)="logout()">Log out</button>
+    </div>
   } @else {
-    <a routerLink="/register" routerLinkActive="active">Register</a>
-    <a routerLink="/login" routerLinkActive="active">Login</a>
+    <nav aria-label="Main" class="visitor">
+      <a routerLink="/login" routerLinkActive="active">Log in</a>
+      <a routerLink="/register" routerLinkActive="active">Create account</a>
+    </nav>
   }
-</nav>
+</header>

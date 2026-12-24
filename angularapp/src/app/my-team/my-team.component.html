@@ -1,0 +1,78 @@
+<main class="page">
+  @if (error()) {
+    <p class="message bad" role="alert">{{ error() }}</p>
+  }
+
+  @if (team(); as team) {
+    <header class="team">
+      <app-crest class="large" [name]="team.name" [teamId]="team.id" />
+      <div>
+        <h1>{{ team.name }}</h1>
+        <p class="muted">You bid for this team.</p>
+      </div>
+      <a class="button" routerLink="/auction">Go to the auction</a>
+    </header>
+
+    <div class="columns">
+      <section class="panel">
+        <h2>Squad</h2>
+        @if (squad().length) {
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Player</th>
+                  <th>Category</th>
+                  <th class="number wide">Age</th>
+                  <th class="number">Paid</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (player of squad(); track player.id) {
+                  <tr>
+                    <td>
+                      <strong>{{ player.name }}</strong>
+                    </td>
+                    <td>{{ player.category }}</td>
+                    <td class="number wide">{{ player.age }}</td>
+                    <td class="number">{{ player.soldPrice | money }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="empty">No players yet. The ones you win appear here.</p>
+        }
+      </section>
+
+      <div class="side">
+        <section class="panel">
+          <h2>Budget</h2>
+          <app-purse [team]="team" />
+          <p class="muted">{{ team.spent | money }} spent so far</p>
+        </section>
+        <section class="panel">
+          <h2>Squad balance</h2>
+          <dl>
+            @for (item of balance(); track item.category) {
+              <div [class.muted]="item.count === 0">
+                <dt>{{ item.category }}</dt>
+                <dd class="number">{{ item.count }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+      </div>
+    </div>
+  } @else if (!auth.user()?.teamId) {
+    <div class="panel no-team">
+      <h1>You don't have a team yet</h1>
+      <p>
+        Ask an admin to give {{ auth.user()?.username }} a team. It appears here by itself, and you
+        can watch auctions in the meantime.
+      </p>
+      <a class="button" routerLink="/auction">Watch the auction</a>
+    </div>
+  }
+</main>

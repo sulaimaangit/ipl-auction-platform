@@ -63,17 +63,22 @@ docker compose down             # stop and remove the containers; your data stay
 
 | Role      | Can do                                                                        |
 | --------- | ----------------------------------------------------------------------------- |
-| Bidder    | Watch auctions, see the history, and bid once an admin has given them a team  |
+| Bidder    | Watch auctions, bid once an admin has given them a team, and see their squad  |
 | Organizer | Also start, close and cancel auctions, sell at base price and release players |
 | Admin     | Also manage teams, players and users                                          |
 
 Everyone who registers starts as a bidder without a team. Log in as the admin to add teams and players, and to
 give people a role or a team.
 
+Click your name in the menu to change your username, full name, email, phone number or password. Admins can edit
+everyone's details under Admin, Users.
+
 Logins are kept per browser tab, so you can try an auction alone: use one tab for the admin and one for each bidder.
 
-An auction lasts 60 seconds, a late bid keeps it open for at least 15 more, and each bid must be at least 100 higher
+An auction lasts 60 seconds, a late bid keeps it open for at least 15 more, and each bid must be at least ₹5 lakh higher
 than the last. Change this under `app.auction` in `springapp/src/main/resources/application.properties`.
+
+Amounts are shown in rupees. The currency is set in one place, `angularapp/src/app/shared/money.ts`.
 
 ## Tests
 

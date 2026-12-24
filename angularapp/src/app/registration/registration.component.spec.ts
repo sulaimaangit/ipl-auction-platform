@@ -40,11 +40,19 @@ describe('RegistrationComponent', () => {
 
   it.each([
     [{ username: 'v', password: 'Test@1234', confirmPassword: 'Test@1234' }, 'Username must be'],
-    [{ username: 'virat', password: 'password', confirmPassword: 'password' }, 'Password must be'],
     [{ username: 'virat', password: 'Test@1234', confirmPassword: 'Test@123' }, 'do not match'],
   ])('explains what is wrong with %o', async (values, message) => {
     await fill(values);
     expect(page().textContent).toContain(message);
+    expect(submit().disabled).toBe(true);
+  });
+
+  it('shows which password rules are still missing', async () => {
+    await fill({ username: 'virat', password: 'password1', confirmPassword: 'password1' });
+    const missing = [...page().querySelectorAll('li:not(.met)')].map((rule) => rule.textContent);
+    expect(missing).toHaveLength(2);
+    expect(missing[0]).toContain('an uppercase letter');
+    expect(missing[1]).toContain('a special character');
     expect(submit().disabled).toBe(true);
   });
 
