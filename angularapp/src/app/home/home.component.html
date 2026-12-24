@@ -1,7 +1,7 @@
 <div class="background">
   <main>
     <div class="card">
-      <h1>Welcome to IPL Bidding App</h1>
+      <h1>Welcome to BidPavilion</h1>
       @if (auth.user(); as user) {
         @if (user.role === 'BIDDER' && !user.teamName) {
           <p>You can watch the auction now. To bid, ask an admin to assign you to a team.</p>

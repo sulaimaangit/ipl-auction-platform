@@ -1,4 +1,4 @@
-# IPL Auction website
+# BidPavilion website
 
 See the [main README](../README.md) for setup.
 

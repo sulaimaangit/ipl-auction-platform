@@ -1,6 +1,6 @@
-# IPL Auction Platform
+# BidPavilion
 
-IPL Auction Management System is a web-based application that simulates the Indian Premier League (IPL) player
+BidPavilion is a web-based cricket auction simulator, inspired by the Indian Premier League (IPL) player
 auction. Teams bid on players in real time, budgets are enforced, and every auction is kept in the history.
 
 - `springapp`: backend (Java, Spring Boot, PostgreSQL)
@@ -10,10 +10,10 @@ auction. Teams bid on players in real time, budgets are enforced, and every auct
 
 You need Java 17 or newer, Node.js 22, 24 or 26, and PostgreSQL. The commands are for PowerShell.
 
-1. Create an empty database called `appdb`, in pgAdmin or with:
+1. Create an empty database called `auctiondb`, in pgAdmin or with:
 
    ```powershell
-   & "C:\Program Files\PostgreSQL\18\bin\createdb.exe" -U postgres appdb
+   & "C:\Program Files\PostgreSQL\18\bin\createdb.exe" -U postgres auctiondb
    ```
 
 2. Copy `springapp\.env.example` to `springapp\.env`. Fill in `DB_PASSWORD` (your PostgreSQL password) and
