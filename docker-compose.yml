@@ -1,0 +1,58 @@
+name: bidpavilion
+
+# Port map:
+#   8100  frontend   the website (nginx), the only address people open; it forwards /api to the backend
+#   8090  backend    Spring Boot, reachable only inside this compose network
+#   5432  PostgreSQL on this computer, outside Docker
+# The website is bound to 127.0.0.1: only this computer can reach it. Development without Docker uses 8090 and 4200.
+
+x-service: &service
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  backend:
+    <<: *service
+    build: ./springapp
+    mem_limit: 384m
+    environment:
+      # Overrides springapp/.env, where "localhost" would mean this container.
+      DB_URL: ${BIDPAVILION_DB_URL:-jdbc:postgresql://host.docker.internal:5432/auctiondb}
+      JAVA_TOOL_OPTIONS: >-
+        -XX:MaxRAMPercentage=50
+        -XX:+UseSerialGC
+        -XX:MaxMetaspaceSize=160m
+        -Duser.timezone=Asia/Kolkata
+    volumes:
+      # The app reads this file itself, as it does without Docker, so passwords never become part of the image.
+      - type: bind
+        source: ./springapp/.env
+        target: /app/.env
+        read_only: true
+        bind:
+          create_host_path: false
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  frontend:
+    <<: *service
+    build: ./angularapp
+    mem_limit: 64m
+    cap_add: # what nginx needs to use port 80 and hand its work to the unprivileged "nginx" user
+      - CHOWN
+      - NET_BIND_SERVICE
+      - SETGID
+      - SETUID
+    ports:
+      - "127.0.0.1:8100:80"
+    depends_on:
+      backend:
+        condition: service_healthy
