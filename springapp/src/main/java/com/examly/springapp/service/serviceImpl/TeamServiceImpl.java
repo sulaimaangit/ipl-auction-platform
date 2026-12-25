@@ -17,6 +17,7 @@ import com.examly.springapp.repository.BidRepo;
 import com.examly.springapp.repository.PlayerRepo;
 import com.examly.springapp.repository.TeamRepo;
 import com.examly.springapp.service.AuctionChangedEvent;
+import com.examly.springapp.service.Rupees;
 import com.examly.springapp.service.TeamBudget;
 import com.examly.springapp.service.TeamService;
 
@@ -41,6 +42,9 @@ public class TeamServiceImpl implements TeamService {
     @Override
     @Transactional
     public TeamResponse addTeam(TeamRequest request) {
+        if (teamRepo.existsByNameIgnoreCase(request.name())) {
+            throw nameTaken(request.name());
+        }
         Team team = teamRepo.save(new Team(request.name(), request.maximumBudget()));
         events.publishEvent(new AuctionChangedEvent());
         return new TeamResponse(team.getId(), team.getName(), team.getMaximumBudget(), BigDecimal.ZERO, 0);
@@ -50,9 +54,12 @@ public class TeamServiceImpl implements TeamService {
     @Transactional
     public TeamResponse updateTeam(Long id, TeamRequest request) {
         Team team = teamRepo.findByIdForUpdate(id).orElseThrow(() -> new NotFoundException("Team"));
+        if (teamRepo.existsByNameIgnoreCaseAndIdNot(request.name(), id)) {
+            throw nameTaken(request.name());
+        }
         BigDecimal committed = teamBudget.committed(team);
         if (request.maximumBudget().compareTo(committed) < 0) {
-            throw new ConflictException(team.getName() + " has already committed " + committed.toPlainString()
+            throw new ConflictException(team.getName() + " has already committed " + Rupees.format(committed)
                     + ", so its budget cannot be lower than that.");
         }
         team.setName(request.name());
@@ -60,6 +67,10 @@ public class TeamServiceImpl implements TeamService {
         teamRepo.flush();
         events.publishEvent(new AuctionChangedEvent());
         return getTeamByTeamID(id);
+    }
+
+    private static ConflictException nameTaken(String name) {
+        return new ConflictException("There is already a team called " + name + ".");
     }
 
     @Override

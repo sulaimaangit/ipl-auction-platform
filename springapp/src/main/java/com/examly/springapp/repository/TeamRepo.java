@@ -26,6 +26,10 @@ public interface TeamRepo extends JpaRepository<Team, Long> {
     @Query(SUMMARY + " where t.id = :id group by t.id, t.name, t.maximumBudget")
     Optional<TeamResponse> findSummary(Long id);
 
+    boolean existsByNameIgnoreCase(String name);
+
+    boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
+
     /** Locks the team so that two purchases cannot spend the same budget. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select t from Team t where t.id = :id")

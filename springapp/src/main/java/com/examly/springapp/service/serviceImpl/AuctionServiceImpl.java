@@ -31,6 +31,7 @@ import com.examly.springapp.repository.TeamRepo;
 import com.examly.springapp.repository.UserRepo;
 import com.examly.springapp.service.AuctionChangedEvent;
 import com.examly.springapp.service.AuctionService;
+import com.examly.springapp.service.Rupees;
 import com.examly.springapp.service.TeamBudget;
 
 /**
@@ -99,7 +100,7 @@ public class AuctionServiceImpl implements AuctionService {
         }
         BigDecimal minimum = auction.minimumNextBid(properties.minIncrement());
         if (amount.compareTo(minimum) < 0) {
-            throw new ConflictException("The next bid must be at least " + minimum.toPlainString() + ".");
+            throw new ConflictException("The next bid must be at least " + Rupees.format(minimum) + ".");
         }
         Team team = teamRepo.findByIdForUpdate(teamId).orElseThrow(() -> new NotFoundException("Team"));
         teamBudget.requireCanAfford(team, amount);
