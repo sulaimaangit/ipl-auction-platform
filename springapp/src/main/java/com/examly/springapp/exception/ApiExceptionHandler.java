@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -35,6 +36,17 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         logger.warn("Rejected by a database constraint", e);
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
                 "That conflicts with another change. Refresh and try again.");
+    }
+
+    /** Only after the right password, so it does not tell strangers which accounts exist. */
+    @ExceptionHandler
+    ProblemDetail loginDisabled(DisabledException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "This account is disabled. Ask an admin for help.");
+    }
+
+    @ExceptionHandler
+    ProblemDetail tooManyLogins(TooManyLoginsException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
     }
 
     /** Only reached from the login endpoint; the message must not reveal which part was wrong. */

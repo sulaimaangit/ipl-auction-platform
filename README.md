@@ -71,7 +71,10 @@ Everyone who registers starts as a bidder without a team. Log in as the admin to
 give people a role or a team.
 
 Click your name in the menu to change your username, full name, email, phone number or password. Admins can edit
-everyone's details under Admin, Users.
+everyone's details under Admin, Users. There they can also set a new password for someone who forgot theirs, and disable
+or delete accounts. A new password logs that user out everywhere else.
+
+After 5 failed logins within a minute, that username has to wait for the minute to pass.
 
 Logins are kept per browser tab, so you can try an auction alone: use one tab for the admin and one for each bidder.
 

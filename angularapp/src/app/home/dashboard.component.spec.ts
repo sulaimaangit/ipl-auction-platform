@@ -17,6 +17,7 @@ const ASHA: User = {
   role: 'BIDDER',
   teamId: 1,
   teamName: 'RCB',
+  active: true,
 };
 const RCB = {
   id: 1,

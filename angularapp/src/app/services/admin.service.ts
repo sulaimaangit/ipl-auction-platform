@@ -57,4 +57,17 @@ export class AdminService {
   updateAccess(userId: number, role: Role, teamId: number | null): Observable<User> {
     return this.http.put<User>(`${API_URL}/user/${userId}/access`, { role, teamId });
   }
+
+  /** Also logs the user out everywhere. */
+  resetPassword(userId: number, newPassword: string): Observable<void> {
+    return this.http.put<void>(`${API_URL}/user/${userId}/password`, { newPassword });
+  }
+
+  setActive(userId: number, active: boolean): Observable<User> {
+    return this.http.put<User>(`${API_URL}/user/${userId}/active`, { active });
+  }
+
+  deleteUser(userId: number): Observable<void> {
+    return this.http.delete<void>(`${API_URL}/user/${userId}`);
+  }
 }
