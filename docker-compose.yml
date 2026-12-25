@@ -4,7 +4,8 @@ name: bidpavilion
 #   8100  frontend   the website (nginx), the only address people open; it forwards /api to the backend
 #   8090  backend    Spring Boot, reachable only inside this compose network
 #   5432  PostgreSQL on this computer, outside Docker
-# The website is bound to 127.0.0.1: only this computer can reach it. Development without Docker uses 8090 and 4200.
+# Only this computer can reach the website, unless BIDPAVILION_BIND is 0.0.0.0 (see "Letting others join" in README.md).
+# Development without Docker uses 8090 and 4200.
 
 x-service: &service
   restart: unless-stopped
@@ -52,7 +53,7 @@ services:
       - SETGID
       - SETUID
     ports:
-      - "127.0.0.1:8100:80"
+      - "${BIDPAVILION_BIND:-127.0.0.1}:8100:80"
     depends_on:
       backend:
         condition: service_healthy
