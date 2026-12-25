@@ -42,6 +42,7 @@ public class TeamServiceImpl implements TeamService {
     @Transactional
     public TeamResponse addTeam(TeamRequest request) {
         Team team = teamRepo.save(new Team(request.name(), request.maximumBudget()));
+        events.publishEvent(new AuctionChangedEvent());
         return new TeamResponse(team.getId(), team.getName(), team.getMaximumBudget(), BigDecimal.ZERO, 0);
     }
 
@@ -102,5 +103,6 @@ public class TeamServiceImpl implements TeamService {
             throw new ConflictException(team.getName() + " has placed bids, so it is part of the auction history.");
         }
         teamRepo.delete(team);
+        events.publishEvent(new AuctionChangedEvent());
     }
 }

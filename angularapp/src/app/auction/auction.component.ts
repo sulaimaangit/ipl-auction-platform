@@ -120,9 +120,10 @@ export class AuctionComponent {
       .watch()
       .pipe(takeUntilDestroyed())
       .subscribe((update) => {
+        const reconnected = update !== null && !this.connected();
         this.connected.set(update !== null);
         if (update) {
-          this.show(update);
+          this.show(update, reconnected);
         }
       });
 
@@ -167,7 +168,7 @@ export class AuctionComponent {
     }
   }
 
-  private show({ auction, serverTime }: CurrentAuction): void {
+  private show({ auction, serverTime }: CurrentAuction, reconnected: boolean): void {
     const previous = this.auction();
     const firstUpdate = !this.loaded();
     this.now.set(Date.now());
@@ -182,7 +183,7 @@ export class AuctionComponent {
     }
     // Every update but a bid can mean other budgets or players.
     const isNewBid = !isNewAuction && auction?.bids.length !== previous?.bids.length;
-    if (!firstUpdate && (!isNewBid || auction?.status !== previous?.status)) {
+    if (!firstUpdate && (!isNewBid || reconnected || auction?.status !== previous?.status)) {
       this.loadTeamsAndPlayers();
     }
   }

@@ -2,6 +2,7 @@ package com.examly.springapp.service.serviceImpl;
 
 import java.util.List;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +17,7 @@ import com.examly.springapp.exception.PlayerAlreadyAssignedException;
 import com.examly.springapp.repository.AuctionRepo;
 import com.examly.springapp.repository.PlayerRepo;
 import com.examly.springapp.repository.TeamRepo;
+import com.examly.springapp.service.AuctionChangedEvent;
 import com.examly.springapp.service.OrganizerService;
 import com.examly.springapp.service.TeamBudget;
 import com.examly.springapp.service.TeamService;
@@ -28,14 +30,16 @@ public class OrganizerServiceImpl implements OrganizerService {
     private final AuctionRepo auctionRepo;
     private final TeamService teamService;
     private final TeamBudget teamBudget;
+    private final ApplicationEventPublisher events;
 
     public OrganizerServiceImpl(PlayerRepo playerRepo, TeamRepo teamRepo, AuctionRepo auctionRepo,
-            TeamService teamService, TeamBudget teamBudget) {
+            TeamService teamService, TeamBudget teamBudget, ApplicationEventPublisher events) {
         this.playerRepo = playerRepo;
         this.teamRepo = teamRepo;
         this.auctionRepo = auctionRepo;
         this.teamService = teamService;
         this.teamBudget = teamBudget;
+        this.events = events;
     }
 
     @Override
@@ -65,6 +69,7 @@ public class OrganizerServiceImpl implements OrganizerService {
         Team team = teamRepo.findByIdForUpdate(teamId).orElseThrow(() -> new NotFoundException("Team"));
         teamBudget.requireCanAfford(team, player.getBiddingPrice());
         player.sellTo(team, player.getBiddingPrice());
+        events.publishEvent(new AuctionChangedEvent());
         return PlayerResponse.of(player);
     }
 
@@ -76,6 +81,7 @@ public class OrganizerServiceImpl implements OrganizerService {
             throw new ConflictException(player.getName() + " does not belong to a team.");
         }
         player.release();
+        events.publishEvent(new AuctionChangedEvent());
         return PlayerResponse.of(player);
     }
 
