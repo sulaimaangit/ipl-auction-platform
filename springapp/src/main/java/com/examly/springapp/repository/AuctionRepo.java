@@ -42,6 +42,10 @@ public interface AuctionRepo extends JpaRepository<Auction, Long> {
     @Query("select coalesce(sum(a.currentPrice), 0) from Auction a where a.status = LIVE and a.highestTeam.id = :teamId")
     BigDecimal sumLiveBidsByTeam(Long teamId);
 
+    long countByStatusAndHighestTeamId(AuctionStatus status, Long teamId);
+
+    long countByStatusAndHighestTeamIdAndPlayerOverseasTrue(AuctionStatus status, Long teamId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from Auction a where a.id = :id")
     Optional<Auction> findByIdForUpdate(Long id);

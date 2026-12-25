@@ -5,6 +5,7 @@ import java.math.BigDecimal;
 import com.examly.springapp.dto.AuctionHistoryResponse;
 import com.examly.springapp.dto.AuctionResponse;
 import com.examly.springapp.dto.CurrentAuctionResponse;
+import com.examly.springapp.dto.SquadChangesResponse;
 
 public interface AuctionService {
 
@@ -26,4 +27,7 @@ public interface AuctionService {
     AuctionResponse getById(Long auctionId);
 
     AuctionHistoryResponse getHistory(int page);
+
+    /** Sales at the base price and releases, newest first. */
+    SquadChangesResponse getSquadChanges(int page);
 }

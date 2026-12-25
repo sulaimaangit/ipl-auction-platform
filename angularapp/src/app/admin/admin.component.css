@@ -29,35 +29,3 @@
   color: var(--green-dark);
   font-weight: 650;
 }
-
-.tabs {
-  display: flex;
-  gap: 0.25rem;
-}
-
-.tabs a {
-  padding: 0.65rem 1.1rem;
-  border: 1px solid transparent;
-  border-bottom: 0;
-  border-radius: var(--radius) var(--radius) 0 0;
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.tabs a:hover {
-  color: var(--ink);
-}
-
-/* Joined to the panel below it. */
-.tabs a.active {
-  position: relative;
-  margin-bottom: -1px;
-  border-color: var(--line);
-  background: var(--surface);
-  color: var(--ink);
-}
-
-.tabs span {
-  color: var(--muted);
-  font-weight: 400;
-}

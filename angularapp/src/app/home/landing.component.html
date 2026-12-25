@@ -1,0 +1,97 @@
+<main>
+  <div class="floodlit">
+    <div class="hero">
+      <section>
+        <h1>Build your cricket squad, one bid at a time</h1>
+        <p>
+          BidPavilion runs live player auctions. Watch the price climb, outbid the other teams, and
+          win your players before the budget runs out.
+        </p>
+        <div class="row">
+          <a class="button lamp" routerLink="/register">Create an account</a>
+          <a class="button quiet" routerLink="/login">Log in</a>
+        </div>
+      </section>
+      <app-example-auction />
+    </div>
+  </div>
+
+  <section class="page">
+    <h2>One player, start to finish</h2>
+    <ol class="lot">
+      <li>
+        <h3>The player comes up</h3>
+        <p>Everyone sees the name, the base price and the clock at the same moment.</p>
+      </li>
+      <li>
+        <h3>Teams bid</h3>
+        <p>Every bid has to beat the last one, and appears on all screens straight away.</p>
+      </li>
+      <li>
+        <h3>The last seconds</h3>
+        <p>A late bid adds a little time, so nobody wins just by clicking last.</p>
+      </li>
+      <li>
+        <h3>Sold</h3>
+        <p>The highest bidder gets the player, and the price comes off their budget.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="page features">
+    <article>
+      <div class="panel" aria-hidden="true">
+        <div class="with-crest">
+          <app-crest [name]="exampleTeam.name" [teamId]="exampleTeam.id" />
+          <strong>{{ exampleTeam.name }}</strong>
+        </div>
+        <app-purse [team]="exampleTeam" />
+      </div>
+      <h2>Know what you can spend</h2>
+      <p>
+        Your budget is next to the bid button, with what each bid would leave for other players. You
+        can't go over it by accident.
+      </p>
+    </article>
+    <article>
+      <ul class="panel" aria-hidden="true">
+        @for (row of exampleSquad; track row.category) {
+          <li [class.gap]="!row.players">
+            <span>{{ row.category }}</span>
+            <strong>{{ row.players || 'None yet' }}</strong>
+          </li>
+        }
+      </ul>
+      <h2>See what your squad needs</h2>
+      <p>
+        Every player you win appears on your team's page, so you notice a missing wicket keeper
+        before the good ones are gone.
+      </p>
+    </article>
+    <article>
+      <ul class="panel" aria-hidden="true">
+        @for (lot of exampleLots; track lot.player) {
+          <li>
+            <span>{{ lot.player }}, {{ lot.price | money: 'short' }}</span>
+            <span class="start">Start</span>
+          </li>
+        }
+      </ul>
+      <h2>Run the auction from one page</h2>
+      <p>
+        Organizers pick the next player, watch the bids and close the sale without leaving the
+        auction. Every result is kept in the history.
+      </p>
+    </article>
+  </section>
+
+  <section class="last">
+    <h2>The next player could be yours</h2>
+    <a class="button lamp" routerLink="/register">Create an account</a>
+  </section>
+
+  <footer>
+    BidPavilion is a cricket auction simulator. It is not connected to the IPL, the BCCI or any
+    team.
+  </footer>
+</main>

@@ -4,11 +4,12 @@ import { Router, RouterLink } from '@angular/router';
 
 import { errorMessage } from '../api';
 import { AuthService } from '../services/auth.service';
+import { EntranceComponent } from '../shared/entrance.component';
 import { NewPasswordComponent } from '../shared/new-password.component';
 
 @Component({
   selector: 'app-registration',
-  imports: [FormsModule, RouterLink, NewPasswordComponent],
+  imports: [FormsModule, RouterLink, EntranceComponent, NewPasswordComponent],
   templateUrl: './registration.component.html',
 })
 export class RegistrationComponent {

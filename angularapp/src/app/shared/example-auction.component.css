@@ -1,0 +1,214 @@
+:host {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  max-width: 36rem;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+button,
+button:hover:enabled {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.75rem;
+  border-color: var(--board-line);
+  background: transparent;
+  color: var(--on-board);
+}
+
+button:hover:enabled {
+  background: var(--board-raised);
+}
+
+.show {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.player {
+  font-size: clamp(2.25rem, 4.5vw, 3.5rem);
+  font-stretch: 72%;
+  font-weight: 800;
+  line-height: 1.05;
+  animation: arrive 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.price {
+  position: relative;
+  transition: opacity 200ms;
+}
+
+.waiting {
+  opacity: 0.55;
+}
+
+.stamp {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  padding: 0 0.3em;
+  border: 0.09em solid;
+  border-radius: 0.12em;
+  background: rgb(15 46 35 / 88%);
+  color: var(--lamp);
+  font-size: clamp(2rem, 5vw, 3.75rem);
+  font-stretch: 72%;
+  font-weight: 850;
+  line-height: 1.15;
+  text-transform: uppercase;
+  transform: translateY(-50%) rotate(-7deg);
+  animation: stamp 260ms 760ms cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+}
+
+/* Room for three bids; older ones slide out at the bottom. */
+ul {
+  height: 9.75rem;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+
+li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.75rem;
+  align-items: center;
+  height: 3.25rem;
+  border-bottom: 1px solid var(--board-line);
+  animation: push 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+li:not(:first-child) {
+  color: var(--on-board-muted);
+}
+
+svg {
+  width: 100%;
+  overflow: visible;
+}
+
+.ground {
+  stroke: var(--board-line);
+  stroke-width: 2;
+}
+
+.stumps {
+  fill: var(--on-board);
+}
+
+.middle {
+  transform-origin: 315px 112px;
+}
+
+.bail {
+  fill: var(--lamp);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sold .middle {
+  transform: rotate(13deg);
+  animation: upright 160ms 690ms ease-out backwards;
+}
+
+.sold .bail {
+  opacity: 0;
+  animation: fly 700ms 690ms cubic-bezier(0.2, 0.6, 0.5, 1) backwards;
+}
+
+.sold .left {
+  transform: translate(26px, -64px) rotate(-400deg);
+}
+
+.sold .right {
+  transform: translate(64px, -46px) rotate(520deg);
+}
+
+.ball {
+  transform: translate(289px, 74px);
+  animation: along 700ms linear;
+}
+
+circle {
+  fill: #d8323c;
+  animation: bounce 700ms;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(-2rem);
+  }
+}
+
+@keyframes push {
+  from {
+    margin-top: -3.25rem;
+    opacity: 0;
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) rotate(-14deg) scale(1.9);
+  }
+}
+
+@keyframes upright {
+  from {
+    transform: none;
+  }
+}
+
+@keyframes fly {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+
+  60% {
+    opacity: 1;
+  }
+}
+
+@keyframes along {
+  from {
+    transform: translate(-60px, 74px);
+  }
+}
+
+/* Down to the pitch, then up into the stumps. */
+@keyframes bounce {
+  from {
+    transform: translateY(-70px);
+    animation-timing-function: ease-in;
+  }
+
+  62% {
+    transform: translateY(31px);
+    animation-timing-function: ease-out;
+  }
+}
+
+@media (max-width: 860px) {
+  :host,
+  .show {
+    gap: 0.6rem;
+  }
+
+  /* The form is what people came for, so it should not start far down the page. */
+  ul,
+  svg {
+    display: none;
+  }
+
+  .stamp {
+    animation-delay: 0ms;
+  }
+}

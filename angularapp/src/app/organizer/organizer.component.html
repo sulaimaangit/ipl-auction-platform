@@ -30,7 +30,10 @@
             <li>
               <span class="who">
                 <strong>{{ player.name }}</strong>
-                <small>{{ player.category }}, age {{ player.age }}</small>
+                <small>
+                  {{ player.category }}, age {{ player.age
+                  }}{{ player.overseas ? ', overseas' : '' }}
+                </small>
               </span>
               <span class="number">{{ player.biddingPrice | money }}</span>
               <span class="row">
@@ -85,7 +88,7 @@
               <li>
                 <span class="who">
                   {{ player.name }}
-                  <small>{{ player.category }}</small>
+                  <small>{{ player.category }}{{ player.overseas ? ', overseas' : '' }}</small>
                 </span>
                 <span class="number">{{ player.soldPrice | money }}</span>
                 <button
@@ -115,17 +118,21 @@
       <h2 id="sell-title">Sell {{ player.name }} without an auction</h2>
       <p>The team you choose pays the base price of {{ player.biddingPrice | money }}.</p>
       <ul class="buyers">
-        @for (team of teams(); track team.id) {
+        @for (buyer of buyers(); track buyer.team.id) {
           <li>
             <button
               type="button"
               class="secondary"
-              [disabled]="team.remainingBudget < player.biddingPrice"
-              (click)="sell(player, team)"
+              [disabled]="!buyer.canBuy"
+              (click)="sell(player, buyer.team)"
             >
-              <app-crest [name]="team.name" [teamId]="team.id" />
-              <span class="who">{{ team.name }}</span>
-              <span class="number">{{ team.remainingBudget | money }} left</span>
+              <app-crest [name]="buyer.team.name" [teamId]="buyer.team.id" />
+              <span class="who">{{ buyer.team.name }}</span>
+              <span class="number">
+                {{
+                  buyer.squadFull ? 'No place left' : (buyer.team.remainingBudget | money) + ' left'
+                }}
+              </span>
             </button>
           </li>
         }

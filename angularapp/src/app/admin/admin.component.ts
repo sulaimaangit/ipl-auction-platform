@@ -40,7 +40,7 @@ export class AdminComponent {
   protected readonly setupSteps = computed(() => {
     const teamsWithBidder = new Set(
       this.users()
-        ?.filter((user) => user.teamId !== null)
+        ?.filter((user) => user.active && user.teamId !== null)
         .map((user) => user.teamId),
     );
     return [

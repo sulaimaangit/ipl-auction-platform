@@ -16,7 +16,8 @@ public interface TeamRepo extends JpaRepository<Team, Long> {
 
     String SUMMARY = """
             select new com.examly.springapp.dto.TeamResponse(
-                t.id, t.name, t.maximumBudget, coalesce(sum(p.soldPrice), 0), count(p))
+                t.id, t.name, t.maximumBudget, coalesce(sum(p.soldPrice), 0), count(p),
+                sum(case when p.overseas = true then 1 else 0 end))
             from Team t left join Player p on p.team = t
             """;
 
@@ -26,8 +27,17 @@ public interface TeamRepo extends JpaRepository<Team, Long> {
     @Query(SUMMARY + " where t.id = :id group by t.id, t.name, t.maximumBudget")
     Optional<TeamResponse> findSummary(Long id);
 
+    boolean existsByNameIgnoreCase(String name);
+
+    boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
+
     /** Locks the team so that two purchases cannot spend the same budget. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select t from Team t where t.id = :id")
     Optional<Team> findByIdForUpdate(Long id);
+
+    /** Always in the same order, so that two of these at once cannot block each other forever. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select t from Team t order by t.id")
+    List<Team> findAllForUpdate();
 }

@@ -1,0 +1,42 @@
+<div class="top">
+  <p>Example auction</p>
+  <button type="button" (click)="playing.set(!playing())">
+    {{ playing() ? 'Pause' : 'Play' }}<span class="sr-only"> the example auction</span>
+  </button>
+</div>
+
+<div class="show" aria-hidden="true">
+  @for (lot of [frame().lot]; track lot.player) {
+    <p class="player">{{ lot.player }}</p>
+  }
+  <div class="price" [class.waiting]="!frame().bids">
+    <app-price-board [amount]="price()" />
+    @if (frame().sold) {
+      <span class="stamp">Sold</span>
+    }
+  </div>
+  <ul>
+    @for (bid of bids(); track bid.amount) {
+      <li>
+        <app-crest [name]="bid.team" [teamId]="bid.teamId" />
+        <span>{{ bid.team }}</span>
+        <strong>{{ bid.amount | money }}</strong>
+      </li>
+    }
+  </ul>
+
+  <!-- When a player is sold, the wicket falls. -->
+  <svg viewBox="0 0 400 120" [class.sold]="frame().sold">
+    <path class="ground" d="M0 112H400" />
+    <g class="stumps">
+      <rect x="296" y="34" width="7" height="78" rx="2" />
+      <rect class="middle" x="312" y="34" width="7" height="78" rx="2" />
+      <rect x="328" y="34" width="7" height="78" rx="2" />
+    </g>
+    <rect class="bail left" x="297" y="28" width="18" height="5" rx="2" />
+    <rect class="bail right" x="316" y="28" width="18" height="5" rx="2" />
+    @if (frame().sold) {
+      <g class="ball"><circle r="7" /></g>
+    }
+  </svg>
+</div>

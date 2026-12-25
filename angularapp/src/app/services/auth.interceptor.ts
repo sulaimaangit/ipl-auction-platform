@@ -16,7 +16,9 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
   }
   return next(request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })).pipe(
     catchError((error: unknown) => {
-      if (error instanceof HttpErrorResponse && error.status === 401) {
+      // Unless this tab got a new token in the meantime, because the password was changed.
+      const expired = error instanceof HttpErrorResponse && error.status === 401;
+      if (expired && auth.token() === token) {
         auth.logout();
         void router.navigate(['/login']);
       }

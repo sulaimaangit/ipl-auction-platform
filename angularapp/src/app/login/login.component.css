@@ -1,0 +1,66 @@
+.password {
+  position: relative;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.password input {
+  padding-right: 5rem;
+}
+
+.password button {
+  position: absolute;
+  right: 0.3rem;
+  bottom: 0.25rem;
+  border-color: transparent;
+}
+
+.submit {
+  gap: 0.6rem;
+  min-height: 3.1rem;
+  font-size: 1.05rem;
+  transition:
+    transform 120ms,
+    background 120ms;
+}
+
+.submit:active:enabled {
+  transform: scale(0.98);
+}
+
+.submit:disabled {
+  opacity: 0.8;
+}
+
+.message {
+  animation: shake 340ms;
+}
+
+.spinner {
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid rgb(255 255 255 / 40%);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes shake {
+  20% {
+    transform: translateX(-8px);
+  }
+
+  45% {
+    transform: translateX(6px);
+  }
+
+  70% {
+    transform: translateX(-3px);
+  }
+}

@@ -1,111 +1,112 @@
 <main class="page">
   <header class="page-head">
     <h1>Auction history</h1>
-    <p class="muted">Every finished auction, newest first.</p>
+    <p class="muted">How every player got where they are, newest first.</p>
   </header>
   @if (error()) {
     <p class="message bad" role="alert">{{ error() }}</p>
   }
-  @if (history(); as history) {
-    <section class="panel">
-      @if (history.items.length) {
-        <div class="table-scroll">
-          <table>
-            <thead>
-              <tr>
-                <th class="number wide lot">Lot</th>
-                <th>Player</th>
-                <th>Result</th>
-                <th class="number wide">Base price</th>
-                <th class="wide">Finished</th>
-                <th><span class="sr-only">Bids</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (item of history.items; track item.id) {
+  <div>
+    <nav class="tabs" aria-label="History sections">
+      <a
+        routerLink="/history"
+        [class.active]="tab() !== 'direct'"
+        [attr.aria-current]="tab() !== 'direct' ? 'page' : null"
+      >
+        Auctions
+      </a>
+      <a
+        routerLink="/history"
+        [queryParams]="{ tab: 'direct' }"
+        [class.active]="tab() === 'direct'"
+        [attr.aria-current]="tab() === 'direct' ? 'page' : null"
+      >
+        Direct sales and releases
+      </a>
+    </nav>
+    @if (tab() === 'direct') {
+      <app-squad-changes [teamIds]="teamIds()" />
+    } @else if (history(); as history) {
+      <section class="panel">
+        @if (history.items.length) {
+          <div class="table-scroll">
+            <table>
+              <thead>
                 <tr>
-                  <td class="number wide lot">{{ item.id }}</td>
-                  <td>
-                    <strong>{{ item.playerName }}</strong>
-                    <small>{{ item.category }}</small>
-                  </td>
-                  <td>
-                    @if (item.teamName; as team) {
-                      <span class="with-crest">
-                        <app-crest [name]="team" [teamId]="teamId(team)" />
-                        <span>
-                          <strong class="number">{{ item.finalPrice | money }}</strong>
-                          <small>{{ team }}</small>
-                        </span>
-                      </span>
-                    } @else {
-                      <span class="muted">
-                        {{ item.status === 'CANCELLED' ? 'Cancelled' : 'Unsold' }}
-                      </span>
-                    }
-                  </td>
-                  <td class="number wide">{{ item.startingPrice | money }}</td>
-                  <td class="wide">{{ item.closedAt | date: 'd MMM y, h:mm a' }}</td>
-                  <td class="actions">
-                    <button
-                      type="button"
-                      class="secondary small"
-                      [attr.aria-expanded]="openAuction()?.id === item.id"
-                      [attr.aria-label]="'Bids for ' + item.playerName"
-                      (click)="toggleBids(item)"
-                    >
-                      {{ openAuction()?.id === item.id ? 'Hide bids' : 'Bids' }}
-                    </button>
-                  </td>
+                  <th class="number wide lot">Lot</th>
+                  <th>Player</th>
+                  <th>Result</th>
+                  <th class="number wide">Base price</th>
+                  <th class="wide">Finished</th>
+                  <th><span class="sr-only">Bids</span></th>
                 </tr>
-                @if (openAuction(); as auction) {
-                  @if (auction.id === item.id) {
-                    <tr class="bids">
-                      <td colspan="6">
-                        <ol>
-                          @for (bid of auction.bids; track bid.amount) {
-                            <li>
-                              <app-crest [name]="bid.teamName" [teamId]="teamId(bid.teamName)" />
-                              <span>{{ bid.teamName }}</span>
-                              <strong class="number">{{ bid.amount | money }}</strong>
-                              <small>{{ bid.placedAt | date: 'mediumTime' }}</small>
-                            </li>
-                          } @empty {
-                            <li>Nobody bid.</li>
-                          }
-                        </ol>
-                      </td>
-                    </tr>
+              </thead>
+              <tbody>
+                @for (item of history.items; track item.id) {
+                  <tr>
+                    <td class="number wide lot">{{ item.id }}</td>
+                    <td>
+                      <strong>{{ item.playerName }}</strong>
+                      <small>{{ item.category }}</small>
+                    </td>
+                    <td>
+                      @if (item.teamName; as team) {
+                        <span class="with-crest">
+                          <app-crest [name]="team" [teamId]="teamId(team)" />
+                          <span>
+                            <strong class="number">{{ item.finalPrice | money }}</strong>
+                            <small>{{ team }}</small>
+                          </span>
+                        </span>
+                      } @else {
+                        <span class="muted">
+                          {{ item.status === 'CANCELLED' ? 'Cancelled' : 'Unsold' }}
+                        </span>
+                      }
+                    </td>
+                    <td class="number wide">{{ item.startingPrice | money }}</td>
+                    <td class="wide">{{ item.closedAt | date: 'd MMM y, h:mm a' }}</td>
+                    <td class="actions">
+                      <button
+                        type="button"
+                        class="secondary small"
+                        [attr.aria-expanded]="openAuction()?.id === item.id"
+                        [attr.aria-label]="'Bids for ' + item.playerName"
+                        (click)="toggleBids(item)"
+                      >
+                        {{ openAuction()?.id === item.id ? 'Hide bids' : 'Bids' }}
+                      </button>
+                    </td>
+                  </tr>
+                  @if (openAuction(); as auction) {
+                    @if (auction.id === item.id) {
+                      <tr class="bids">
+                        <td colspan="6">
+                          <ol>
+                            @for (bid of auction.bids; track bid.amount) {
+                              <li>
+                                <app-crest [name]="bid.teamName" [teamId]="teamId(bid.teamName)" />
+                                <span>{{ bid.teamName }}</span>
+                                <strong class="number">{{ bid.amount | money }}</strong>
+                                <small>{{ bid.placedAt | date: 'mediumTime' }}</small>
+                              </li>
+                            } @empty {
+                              <li>Nobody bid.</li>
+                            }
+                          </ol>
+                        </td>
+                      </tr>
+                    }
                   }
                 }
-              }
-            </tbody>
-          </table>
-        </div>
-      } @else {
-        <p class="empty">No auctions have finished yet.</p>
-      }
-      @if (history.totalPages > 1) {
-        <div class="row pages">
-          <button
-            type="button"
-            class="secondary small"
-            [disabled]="history.page === 0"
-            (click)="load(history.page - 1)"
-          >
-            Newer
-          </button>
-          <span>Page {{ history.page + 1 }} of {{ history.totalPages }}</span>
-          <button
-            type="button"
-            class="secondary small"
-            [disabled]="history.page + 1 >= history.totalPages"
-            (click)="load(history.page + 1)"
-          >
-            Older
-          </button>
-        </div>
-      }
-    </section>
-  }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="empty">No auctions have finished yet.</p>
+        }
+        <app-pager [page]="history.page" [totalPages]="history.totalPages" (open)="load($event)" />
+      </section>
+    }
+  </div>
 </main>

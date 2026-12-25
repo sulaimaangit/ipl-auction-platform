@@ -1,33 +1,45 @@
-<main class="page account">
-  <div class="panel">
+<app-entrance>
+  <div>
     <h1>Log in</h1>
-    <form class="stack" #form="ngForm" (ngSubmit)="login()">
-      <label>
-        Username
-        <input
-          id="username"
-          name="username"
-          [(ngModel)]="username"
-          required
-          autocomplete="username"
-        />
-      </label>
-      <label>
-        Password
-        <input
-          id="password"
-          name="password"
-          type="password"
-          [(ngModel)]="password"
-          required
-          autocomplete="current-password"
-        />
-      </label>
-      @if (error()) {
-        <p class="message bad" role="alert">{{ error() }}</p>
-      }
-      <button type="submit" [disabled]="form.invalid || busy()">Log in</button>
-    </form>
-    <p>No account yet? <a routerLink="/register">Create one</a></p>
+    <p class="muted">Watch live player auctions, and bid for your team.</p>
   </div>
-</main>
+  <form class="stack" #form="ngForm" (ngSubmit)="login()">
+    <label>
+      Username
+      <input
+        id="username"
+        name="username"
+        [(ngModel)]="username"
+        autocomplete="username"
+        autocapitalize="none"
+        spellcheck="false"
+      />
+    </label>
+    <div class="password">
+      <label for="password">Password</label>
+      <input
+        #passwordInput
+        id="password"
+        name="password"
+        [type]="showPassword() ? 'text' : 'password'"
+        [(ngModel)]="password"
+        autocomplete="current-password"
+      />
+      <button type="button" class="secondary small" (click)="showPassword.set(!showPassword())">
+        {{ showPassword() ? 'Hide' : 'Show' }}<span class="sr-only"> password</span>
+      </button>
+    </div>
+    @if (error()) {
+      <p class="message bad" role="alert">{{ error() }}</p>
+    }
+    <button type="submit" class="submit" [disabled]="busy()">
+      @if (busy()) {
+        <span class="spinner"></span> Logging in
+      } @else {
+        Log in
+      }
+    </button>
+  </form>
+  <p>No account yet? <a routerLink="/register">Create one</a></p>
+  <p class="muted">Forgot your password? Ask an admin to set a new one.</p>
+</app-entrance>
