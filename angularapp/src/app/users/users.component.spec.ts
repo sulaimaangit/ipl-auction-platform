@@ -124,14 +124,14 @@ describe('UsersComponent', () => {
 
     it('sets a new password', async () => {
       await click('Edit');
-      await click('Set a new password');
+      await click('Set password');
       for (const name of ['password', 'confirmPassword']) {
         const field = page().querySelector<HTMLInputElement>(`[name=${name}]`)!;
         field.value = 'New@12345';
         field.dispatchEvent(new Event('input'));
       }
       await fixture.whenStable();
-      await click('Set new password');
+      await click('Save password');
       expect(resetPassword).toHaveBeenCalledWith(7, 'New@12345');
       expect(onChanged).toHaveBeenCalled();
     });
@@ -139,10 +139,10 @@ describe('UsersComponent', () => {
     it('disables only after confirmation, and enables straight away', async () => {
       ask.mockResolvedValue(false);
       await click('Edit');
-      await click('Disable account');
+      await click('Disable');
       expect(setActive).not.toHaveBeenCalled();
       ask.mockResolvedValue(true);
-      await click('Disable account');
+      await click('Disable');
       expect(setActive).toHaveBeenCalledWith(7, false);
 
       fixture.componentRef.setInput('users', [{ ...ASHA, active: false }]);
@@ -151,7 +151,7 @@ describe('UsersComponent', () => {
       expect(page().textContent).not.toContain('no team yet');
       ask.mockClear();
       await click('Edit');
-      await click('Enable account');
+      await click('Enable');
       expect(setActive).toHaveBeenCalledWith(7, true);
       expect(ask).not.toHaveBeenCalled();
     });
@@ -160,7 +160,7 @@ describe('UsersComponent', () => {
       const error = { detail: 'asha has placed bids.' };
       deleteUser.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 409, error })));
       await click('Edit');
-      await click('Delete account');
+      await click('Delete');
       expect(deleteUser).toHaveBeenCalledWith(7);
       expect(page().textContent).toContain(error.detail);
       expect(onChanged).not.toHaveBeenCalled();
@@ -169,7 +169,7 @@ describe('UsersComponent', () => {
     it('are not offered for your own account', async () => {
       loggedIn.set(ASHA);
       await click('Edit');
-      expect(page().textContent).not.toContain('Delete account');
+      expect(page().textContent).not.toContain('Set password');
     });
   });
 
