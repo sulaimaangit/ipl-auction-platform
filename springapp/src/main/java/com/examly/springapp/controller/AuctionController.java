@@ -18,6 +18,7 @@ import com.examly.springapp.dto.AuctionHistoryResponse;
 import com.examly.springapp.dto.AuctionResponse;
 import com.examly.springapp.dto.BidRequest;
 import com.examly.springapp.dto.CurrentAuctionResponse;
+import com.examly.springapp.dto.SquadChangesResponse;
 import com.examly.springapp.dto.StartAuctionRequest;
 import com.examly.springapp.service.AuctionService;
 import com.examly.springapp.service.AuctionStream;
@@ -73,6 +74,11 @@ public class AuctionController {
     @GetMapping("/history")
     public AuctionHistoryResponse getHistory(@RequestParam(defaultValue = "0") int page) {
         return auctionService.getHistory(page);
+    }
+
+    @GetMapping("/squad-changes")
+    public SquadChangesResponse getSquadChanges(@RequestParam(defaultValue = "0") int page) {
+        return auctionService.getSquadChanges(page);
     }
 
     @GetMapping("/{auctionId}")

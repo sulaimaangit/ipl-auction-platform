@@ -62,7 +62,7 @@ export class ProfileComponent {
         this.savingPassword.set(false);
         this.currentPassword.set('');
         fields.clear();
-        this.notice.show('Your password is changed');
+        this.notice.show('Your password is changed, and other devices are logged out');
       },
       error: (error) => {
         this.savingPassword.set(false);

@@ -1,11 +1,14 @@
 package com.examly.springapp;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.time.Duration;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -14,6 +17,8 @@ import org.springframework.boot.DefaultApplicationArguments;
 
 import com.examly.springapp.configuration.FirstAdminCreator;
 import com.examly.springapp.entity.Role;
+import com.examly.springapp.service.LoginAttempts;
+import com.jayway.jsonpath.JsonPath;
 
 class AccountTests extends ApiTest {
 
@@ -139,9 +144,108 @@ class AccountTests extends ApiTest {
         login("virat");
 
         put(token, url, "{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"New@12345\"}")
-                .andExpect(status().isNoContent());
+                .andExpect(status().isOk());
         post(null, "/api/user/login", credentials("virat", PASSWORD)).andExpect(status().isUnauthorized());
         post(null, "/api/user/login", credentials("virat", "New@12345")).andExpect(status().isOk());
+    }
+
+    @Test
+    void aNewPasswordEndsAllOtherLogins() throws Exception {
+        post(null, "/api/user/register", credentials("virat", PASSWORD));
+        String here = login("virat");
+        String elsewhere = login("virat");
+
+        String renewed = JsonPath.read(body(put(here, "/api/user/me/password",
+                "{\"currentPassword\":\"" + PASSWORD + "\",\"newPassword\":\"New@12345\"}")), "$.token");
+
+        get(elsewhere, "/api/user/me").andExpect(status().isUnauthorized());
+        get(here, "/api/user/me").andExpect(status().isUnauthorized());
+        get(renewed, "/api/user/me").andExpect(status().isOk());
+    }
+
+    @Test
+    void adminsResetForgottenPasswords() throws Exception {
+        String url = "/api/user/" + id(post(null, "/api/user/register", credentials("virat", PASSWORD))) + "/password";
+        String token = login("virat");
+        String newPassword = "{\"newPassword\":\"New@12345\"}";
+
+        put(organizer, url, newPassword).andExpect(status().isForbidden());
+        put(admin, url, "{\"newPassword\":\"weak\"}").andExpect(status().isBadRequest());
+        get(token, "/api/user/me").andExpect(status().isOk());
+
+        put(admin, url, newPassword).andExpect(status().isNoContent());
+        get(token, "/api/user/me").andExpect(status().isUnauthorized());
+        post(null, "/api/user/login", credentials("virat", "New@12345")).andExpect(status().isOk());
+
+        // Otherwise a borrowed admin tab could take over the account without knowing the password.
+        put(admin, "/api/user/" + id(get(admin, "/api/user/me")) + "/password", newPassword)
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void disabledAccountsCannotBeUsedUntilTheyAreEnabledAgain() throws Exception {
+        String url = "/api/user/" + id(post(null, "/api/user/register", credentials("virat", PASSWORD))) + "/active";
+        String token = login("virat");
+
+        put(organizer, url, "{\"active\":false}").andExpect(status().isForbidden());
+        put(admin, url, "{\"active\":false}").andExpect(status().isOk()).andExpect(jsonPath("$.active").value(false));
+        get(token, "/api/user/me").andExpect(status().isUnauthorized());
+        post(null, "/api/user/login", credentials("virat", PASSWORD)).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value(containsString("disabled")));
+        // Someone who does not know the password learns nothing.
+        post(null, "/api/user/login", credentials("virat", "Wrong@1234")).andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("Invalid username or password."));
+
+        put(admin, url, "{\"active\":true}").andExpect(status().isOk());
+        login("virat");
+    }
+
+    @Test
+    void usersCanBeDeletedUnlessTheyHavePlacedBids() throws Exception {
+        String url = "/api/user/" + id(post(null, "/api/user/register", credentials("virat", PASSWORD)));
+        String token = login("virat");
+        delete(organizer, url).andExpect(status().isForbidden());
+        delete(admin, url).andExpect(status().isNoContent());
+        get(token, "/api/user/me").andExpect(status().isUnauthorized());
+
+        String bidder = bidderFor(createTeam("RCB", 5000));
+        long auction = id(post(organizer, "/api/auction", "{\"playerId\":" + createPlayer("Virat", 1000) + "}"));
+        post(bidder, "/api/auction/" + auction + "/bids", "{\"amount\":1000}").andExpect(status().isCreated());
+        delete(admin, "/api/user/" + id(get(bidder, "/api/user/me"))).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("Disable the account instead")));
+    }
+
+    @Test
+    void adminsCannotLockThemselvesOut() throws Exception {
+        String self = "/api/user/" + id(get(admin, "/api/user/me"));
+        put(admin, self + "/active", "{\"active\":false}").andExpect(status().isConflict());
+        delete(admin, self).andExpect(status().isConflict());
+
+        // A disabled admin does not count as another admin.
+        String other = "/api/user/" + id(get(tokenForNew(Role.ADMIN), "/api/user/me"));
+        put(admin, other + "/active", "{\"active\":false}").andExpect(status().isOk());
+        put(admin, self + "/access", "{\"role\":\"BIDDER\"}").andExpect(status().isConflict());
+        put(admin, other + "/active", "{\"active\":true}").andExpect(status().isOk());
+        put(admin, self + "/access", "{\"role\":\"BIDDER\"}").andExpect(status().isOk());
+    }
+
+    @Test
+    void guessingAPasswordIsSlowedDown() throws Exception {
+        post(null, "/api/user/register", credentials("guessed", PASSWORD));
+        String token = login("guessed");
+        for (int i = 0; i < 5; i++) {
+            post(null, "/api/user/login", credentials("guessed", "Wrong@1234")).andExpect(status().isUnauthorized());
+        }
+        post(null, "/api/user/login", credentials("GUESSED", PASSWORD)).andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.detail").value(containsString("Wait a minute")));
+        get(token, "/api/user/me").andExpect(status().isOk());
+    }
+
+    @Test
+    void failedLoginsAreForgottenAfterAWhile() {
+        LoginAttempts attempts = new LoginAttempts(1, Duration.ZERO);
+        attempts.begin("virat");
+        assertThatCode(() -> attempts.begin("virat")).doesNotThrowAnyException();
     }
 
     @Test

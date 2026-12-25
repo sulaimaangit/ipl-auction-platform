@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 
 import { CATEGORIES, Player, filterPlayers } from '../../models/player.model';
-import { Team } from '../../models/team.model';
+import { SquadLimits, Team, squadProblem } from '../../models/team.model';
 import { errorMessage } from '../api';
 import { AdminService } from '../services/admin.service';
 import { AuctionService } from '../services/auction.service';
@@ -50,11 +50,26 @@ export class OrganizerComponent {
     })),
   );
 
+  private readonly squadLimits = signal<SquadLimits | null>(null);
+  /** Who can buy the player: they need the money and a place in the squad. */
+  protected readonly buyers = computed(() => {
+    const player = this.selling();
+    return this.teams().map((team) => ({
+      team,
+      canBuy:
+        player !== null &&
+        team.remainingBudget >= player.biddingPrice &&
+        !squadProblem(team, player, this.squadLimits()),
+      squadFull: player !== null && !!squadProblem(team, player, this.squadLimits()),
+    }));
+  });
+
   /** The player whose buyer is being chosen. */
   protected readonly selling = signal<Player | null>(null);
 
   constructor() {
     this.reload();
+    this.run(this.adminService.getSquadLimits(), (limits) => this.squadLimits.set(limits));
   }
 
   protected startAuction(player: Player): void {

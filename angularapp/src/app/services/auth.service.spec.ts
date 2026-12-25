@@ -22,6 +22,7 @@ const VIRAT: User = {
   role: 'BIDDER',
   teamId: null,
   teamName: null,
+  active: true,
 };
 
 describe('Login', () => {
@@ -109,6 +110,17 @@ describe('Login', () => {
     http.expectOne('/api/team').flush(null, { status: 401, statusText: 'Unauthorized' });
     expect(auth.user()).toBeNull();
     expect(router.navigate).toHaveBeenCalledWith(['/login']);
+  });
+
+  it('swaps the token when the password changes, and ignores what the old one still causes', () => {
+    logIn();
+    auth.refresh();
+    auth.changePassword('Test@1234', 'New@12345').subscribe();
+    http.expectOne('/api/user/me/password').flush({ token: 'new', user: VIRAT });
+    expect(auth.token()).toBe('new');
+
+    http.expectOne('/api/user/me').flush(null, { status: 401, statusText: 'Unauthorized' });
+    expect(auth.token()).toBe('new');
   });
 
   describe('page access', () => {

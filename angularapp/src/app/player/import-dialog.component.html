@@ -1,0 +1,75 @@
+<dialog #dialog aria-labelledby="import-dialog-title">
+  <form (ngSubmit)="save()">
+    <h2 id="import-dialog-title">Import players</h2>
+    <p>
+      Choose a CSV file with one player per row.
+      <a href="players-template.csv" download>Download the template</a> and fill it in with Excel or
+      Google Sheets.
+    </p>
+    <label>
+      CSV file
+      <input
+        #fileInput
+        name="file"
+        type="file"
+        accept=".csv,text/csv"
+        autofocus
+        (click)="clear(fileInput)"
+        (change)="read(fileInput)"
+      />
+    </label>
+    @if (file(); as file) {
+      @if (file.problems.length) {
+        <div class="message bad" role="alert">
+          Nothing can be imported yet. Correct the file, then choose it again.
+          <ul>
+            @for (problem of file.problems.slice(0, shown); track problem) {
+              <li>{{ problem }}</li>
+            }
+            @if (file.problems.length > shown) {
+              <li>And {{ file.problems.length - shown }} more.</li>
+            }
+          </ul>
+        </div>
+      } @else {
+        @if (file.skipped.length) {
+          <p class="message warning">
+            Already in the list, so left out: {{ file.skipped.slice(0, shown).join(', ') }}
+            @if (file.skipped.length > shown) {
+              and {{ file.skipped.length - shown }} more
+            }
+          </p>
+        }
+        @if (file.players.length) {
+          <ul class="preview" tabindex="0" aria-label="Players in this file">
+            @for (player of file.players; track player.name) {
+              <li>
+                <span>
+                  {{ player.name }}
+                  <small>
+                    {{ player.category }}, age {{ player.age
+                    }}{{ player.overseas ? ', overseas' : '' }}
+                  </small>
+                </span>
+                <span class="number">{{ player.biddingPrice | money: 'short' }}</span>
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+    @if (error()) {
+      <p class="message bad" role="alert">{{ error() }}</p>
+    }
+    <div class="dialog-actions">
+      <button type="button" class="secondary" (click)="dialog.close()">Close</button>
+      <button type="submit" [disabled]="!count() || busy()">
+        @if (count()) {
+          Import {{ count() }} {{ count() === 1 ? 'player' : 'players' }}
+        } @else {
+          Import
+        }
+      </button>
+    </div>
+  </form>
+</dialog>

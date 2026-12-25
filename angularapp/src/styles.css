@@ -133,6 +133,88 @@ a {
   white-space: nowrap;
 }
 
+/* A board with two floodlights that come on when the page opens */
+
+.floodlit {
+  position: relative;
+  overflow: hidden;
+  background: var(--board);
+  color: var(--on-board);
+}
+
+.floodlit > * {
+  position: relative;
+  z-index: 1;
+}
+
+.floodlit::before,
+.floodlit::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 75% 95% at 0 0,
+    rgb(255 236 170 / 34%),
+    rgb(255 236 170 / 9%) 45%,
+    transparent 72%
+  );
+  animation: light-up 900ms 150ms ease-out backwards;
+}
+
+.floodlit::after {
+  transform: scaleX(-1);
+  animation-delay: 500ms;
+}
+
+/* Like a lamp starting: on, a dip, then fully on. */
+@keyframes light-up {
+  from {
+    opacity: 0;
+  }
+
+  25% {
+    opacity: 0.8;
+  }
+
+  40% {
+    opacity: 0.25;
+  }
+}
+
+/* Sections of one page */
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.tabs a {
+  padding: 0.65rem 1.1rem;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.tabs a:hover {
+  color: var(--ink);
+}
+
+/* Joined to the panel below it. */
+.tabs a.active {
+  position: relative;
+  margin-bottom: -1px;
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.tabs span {
+  color: var(--muted);
+  font-weight: 400;
+}
+
 /* Forms */
 
 label {
@@ -152,6 +234,19 @@ select {
   color: var(--ink);
   font: inherit;
   font-weight: 400;
+}
+
+label.check {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+input[type='checkbox'] {
+  width: 1.25rem;
+  min-height: 1.25rem;
+  margin: 0;
+  accent-color: var(--green);
 }
 
 input.ng-invalid.ng-touched {
@@ -223,6 +318,26 @@ button:disabled {
   cursor: not-allowed;
 }
 
+/* Buttons on a dark board */
+
+.button.lamp {
+  background: var(--lamp);
+  color: #1b1400;
+}
+
+.button.lamp:hover {
+  background: #f5b41c;
+}
+
+.button.quiet {
+  border-color: var(--board-line);
+  background: transparent;
+}
+
+.button.quiet:hover {
+  background: var(--board-raised);
+}
+
 /* Messages */
 
 .message {
@@ -244,6 +359,17 @@ button:disabled {
 .message.bad {
   background: var(--red-tint);
   color: var(--red);
+}
+
+/* A fact about the name before it */
+.tag {
+  display: inline-block;
+  padding: 0 0.45rem;
+  border-radius: 4px;
+  background: var(--page);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 
 /* Tables */
@@ -367,7 +493,7 @@ dialog form,
   }
 }
 
-/* Log in, create account and other small single-purpose pages */
+/* Small single-purpose pages */
 
 .page.account {
   max-width: 28rem;

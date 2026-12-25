@@ -75,10 +75,10 @@ class AuctionTests extends ApiTest {
         bid(rcbBidder, auction, 1200).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value(containsString("already has the highest bid")));
         bid(cskBidder, auction, 1050).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value(containsString("1100.00")));
+                .andExpect(jsonPath("$.detail").value(containsString("₹1,100.")));
         bid(cskBidder, auction, 1450).andExpect(status().isCreated());
         bid(rcbBidder, auction, 1550).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value(containsString("1500.00 left")));
+                .andExpect(jsonPath("$.detail").value(containsString("₹1,500 left")));
         bid(rcbBidder, 999, 1000).andExpect(status().isNotFound());
     }
 
@@ -102,6 +102,21 @@ class AuctionTests extends ApiTest {
 
         post(organizer, "/api/auction/" + auction + "/cancel", null).andExpect(status().isOk());
         post(organizer, "/api/organizer/assign-player/" + rcb + "/" + other, null).andExpect(status().isCreated());
+    }
+
+    @Test
+    void theLeadingBidTakesAPlaceInTheSquad() throws Exception {
+        long rcb = createTeam("RCB", 5000);
+        String bidder = bidderFor(rcb);
+        long second = createOverseasPlayer("Faf", 100);
+        long auction = start(createOverseasPlayer("Maxwell", 1000));
+        bid(bidder, auction, 1000).andExpect(status().isCreated());
+        post(organizer, "/api/organizer/assign-player/" + rcb + "/" + second, null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("overseas")));
+
+        post(organizer, "/api/auction/" + auction + "/close", null).andExpect(status().isOk());
+        bid(bidder, start(second), 100).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("overseas")));
     }
 
     @Test
@@ -191,23 +206,51 @@ class AuctionTests extends ApiTest {
     @Timeout(value = 20, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     void connectedBrowsersSeeBidsAsTheyHappen() throws Exception {
         String bidder = bidderFor(createTeam("RCB", 5000));
-        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/auction/stream"))
-                .header("Authorization", "Bearer " + bidder)
-                .build();
-        HttpResponse<InputStream> response =
-                HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofInputStream());
-        assertThat(response.statusCode()).isEqualTo(200);
-
-        try (BufferedReader stream =
-                new BufferedReader(new InputStreamReader(response.body(), StandardCharsets.UTF_8))) {
+        long player = createPlayer("Virat", 1000);
+        try (BufferedReader stream = openStream(bidder)) {
             assertThat(nextUpdate(stream)).contains("\"auction\":null");
-            long auction = start(createPlayer("Virat", 1000));
+            long auction = start(player);
             assertThat(nextUpdate(stream)).contains("\"status\":\"LIVE\"");
             bid(bidder, auction, 1000);
             assertThat(nextUpdate(stream)).contains("\"highestTeamName\":\"RCB\"");
             post(organizer, "/api/auction/" + auction + "/close", null);
             assertThat(nextUpdate(stream)).contains("\"status\":\"SOLD\"");
         }
+    }
+
+    /** They then fetch the teams and players again; otherwise bidders see an old budget. */
+    @Test
+    @Timeout(value = 20, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    void connectedBrowsersHearAboutChangesToSquadsAndPlayers() throws Exception {
+        long rcb = createTeam("RCB", 5000);
+        long player = createPlayer("Virat", 1000);
+        try (BufferedReader stream = openStream(bidderFor(rcb))) {
+            nextUpdate(stream);
+            post(organizer, "/api/organizer/assign-player/" + rcb + "/" + player, null).andExpect(status().isCreated());
+            nextUpdate(stream);
+            put(organizer, "/api/organizer/release-player/" + player, null).andExpect(status().isOk());
+            nextUpdate(stream);
+            put(admin, "/api/player/" + player, player("Virat", 32, "Batsman", 1500)).andExpect(status().isOk());
+            nextUpdate(stream);
+            long faf = createPlayer("Faf", 1000);
+            nextUpdate(stream);
+            delete(admin, "/api/player/" + faf).andExpect(status().isNoContent());
+            nextUpdate(stream);
+            long csk = createTeam("CSK", 5000);
+            nextUpdate(stream);
+            delete(admin, "/api/team/" + csk).andExpect(status().isNoContent());
+            nextUpdate(stream);
+        }
+    }
+
+    private BufferedReader openStream(String token) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/auction/stream"))
+                .header("Authorization", "Bearer " + token)
+                .build();
+        HttpResponse<InputStream> response =
+                HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofInputStream());
+        assertThat(response.statusCode()).isEqualTo(200);
+        return new BufferedReader(new InputStreamReader(response.body(), StandardCharsets.UTF_8));
     }
 
     private static String nextUpdate(BufferedReader stream) throws Exception {

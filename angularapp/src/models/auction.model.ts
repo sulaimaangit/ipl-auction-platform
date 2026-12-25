@@ -42,6 +42,23 @@ export interface AuctionHistoryItem {
   closedAt: string;
 }
 
+/** A player joining or leaving a team without an auction. */
+export interface SquadChange {
+  id: number;
+  type: 'DIRECT_SALE' | 'RELEASE';
+  playerName: string;
+  category: string;
+  teamName: string;
+  price: number;
+  happenedAt: string;
+}
+
+export interface SquadChanges {
+  items: SquadChange[];
+  page: number;
+  totalPages: number;
+}
+
 export interface AuctionHistory {
   items: AuctionHistoryItem[];
   page: number;

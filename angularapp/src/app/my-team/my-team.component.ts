@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, signal, untracked } from '@angular
 import { RouterLink } from '@angular/router';
 
 import { CATEGORIES, Player } from '../../models/player.model';
-import { Team } from '../../models/team.model';
+import { SquadLimits, Team } from '../../models/team.model';
 import { errorMessage } from '../api';
 import { AdminService } from '../services/admin.service';
 import { AuthService } from '../services/auth.service';
@@ -23,6 +23,7 @@ export class MyTeamComponent {
 
   private readonly teams = signal<Team[]>([]);
   private readonly players = signal<Player[]>([]);
+  protected readonly limits = signal<SquadLimits | null>(null);
   protected readonly error = signal('');
 
   protected readonly team = computed(() =>
@@ -50,6 +51,10 @@ export class MyTeamComponent {
 
   private load(): void {
     const onError = (error: unknown) => this.error.set(errorMessage(error));
+    this.adminService.getSquadLimits().subscribe({
+      next: (limits) => this.limits.set(limits),
+      error: onError,
+    });
     this.adminService.getTeams().subscribe({
       next: (teams) => this.teams.set(teams),
       error: onError,

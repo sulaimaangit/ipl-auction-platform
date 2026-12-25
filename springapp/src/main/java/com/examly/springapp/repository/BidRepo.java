@@ -13,4 +13,6 @@ public interface BidRepo extends JpaRepository<Bid, Long> {
     List<Bid> findByAuctionIdOrderByAmountDesc(Long auctionId);
 
     boolean existsByTeamId(Long teamId);
+
+    boolean existsByUserUserId(Long userId);
 }

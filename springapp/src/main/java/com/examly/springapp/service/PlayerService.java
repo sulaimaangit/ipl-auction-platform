@@ -9,6 +9,9 @@ public interface PlayerService {
 
     PlayerResponse addPlayer(PlayerRequest request);
 
+    /** Adds all of them, or none when something is wrong. */
+    List<PlayerResponse> addPlayers(List<PlayerRequest> requests);
+
     PlayerResponse updatePlayer(PlayerRequest request, Long playerId);
 
     List<PlayerResponse> getAllPlayer();

@@ -1,0 +1,240 @@
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 4rem;
+  align-items: center;
+  max-width: 1160px;
+  min-height: min(44rem, calc(100dvh - 4.1rem));
+  margin: 0 auto;
+  padding: 3rem 1.25rem;
+}
+
+.hero section {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.hero section > * {
+  animation: rise 600ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.hero section > :nth-child(2) {
+  animation-delay: 90ms;
+}
+
+.hero section > :nth-child(3) {
+  animation-delay: 180ms;
+}
+
+h1 {
+  font-size: clamp(2.75rem, 6vw, 4.75rem);
+  font-stretch: 72%;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.hero p {
+  max-width: 34rem;
+  font-size: 1.2rem;
+}
+
+.page {
+  gap: 2rem;
+  padding-top: 4rem;
+  padding-bottom: 1rem;
+}
+
+.page > h2 {
+  font-size: 2rem;
+}
+
+/* The ball rolls along as the page is scrolled, from the start of a lot to the sale. */
+.lot {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2rem;
+  margin: 0;
+  padding: 2.25rem 0 0;
+  list-style: none;
+}
+
+.lot::before {
+  content: '';
+  position: absolute;
+  top: 0.55rem;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--board-line);
+}
+
+.lot::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: #d8323c;
+}
+
+.lot h3 {
+  margin-bottom: 0.35rem;
+}
+
+.features {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2.5rem 2rem;
+}
+
+article {
+  display: grid;
+  grid-template-rows: 11.5rem auto auto;
+  gap: 0.75rem;
+  align-content: start;
+}
+
+.panel {
+  display: grid;
+  gap: 1.25rem;
+  align-content: center;
+  margin: 0 0 0.5rem;
+  list-style: none;
+}
+
+ul.panel {
+  gap: 0;
+}
+
+.panel li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.35rem 0;
+}
+
+.panel li + li {
+  border-top: 1px solid var(--line);
+}
+
+.gap strong {
+  padding: 0 0.5rem;
+  border-radius: 4px;
+  background: var(--lamp-tint);
+  color: var(--lamp-ink);
+}
+
+.start {
+  padding: 0.15rem 0.7rem;
+  border-radius: 6px;
+  background: var(--green);
+  color: #fff;
+  font-weight: 650;
+}
+
+.last {
+  display: grid;
+  gap: 1.5rem;
+  justify-items: center;
+  margin-top: 4rem;
+  padding: 4rem 1.25rem;
+  background: var(--board);
+  color: var(--on-board);
+  text-align: center;
+}
+
+.last h2 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-stretch: 72%;
+  font-weight: 800;
+}
+
+footer {
+  padding: 1.25rem;
+  background: var(--board);
+  color: var(--on-board-muted);
+  font-size: 0.9375rem;
+  text-align: center;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+@keyframes roll {
+  to {
+    left: calc(100% - 1.2rem);
+  }
+}
+
+@keyframes roll-down {
+  to {
+    top: calc(100% - 1.2rem);
+  }
+}
+
+@media (max-width: 860px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem;
+    min-height: 0;
+    padding: 2rem 1rem 2.5rem;
+  }
+
+  .page {
+    padding-top: 2.5rem;
+  }
+
+  .features {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  article {
+    grid-template-rows: auto;
+  }
+
+  /* The line runs down instead of across. */
+  .lot {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    padding: 0 0 0 2.25rem;
+  }
+
+  .lot::before {
+    right: auto;
+    bottom: 0;
+    left: 0.55rem;
+    width: 2px;
+    height: auto;
+  }
+}
+
+/* Other browsers show everything at once, with the ball at the start. */
+@supports (animation-timeline: view()) {
+  article {
+    animation: rise linear backwards;
+    animation-timeline: view();
+    animation-range: entry 0% entry 60%;
+  }
+
+  .lot {
+    view-timeline: --lot;
+  }
+
+  .lot::after {
+    animation: roll linear both;
+    animation-timeline: --lot;
+    animation-range: contain 0% contain 80%;
+  }
+
+  @media (max-width: 860px) {
+    .lot::after {
+      animation-name: roll-down;
+    }
+  }
+}

@@ -1,7 +1,10 @@
 <section class="panel">
   <div class="panel-head">
     <h2>Players</h2>
-    <button type="button" (click)="add()">Add player</button>
+    <div class="row">
+      <button type="button" class="secondary" (click)="importer.open()">Import from a file</button>
+      <button type="button" (click)="add()">Add player</button>
+    </div>
   </div>
   @if (error()) {
     <p class="message bad" role="alert">{{ error() }}</p>
@@ -37,6 +40,9 @@
             <tr>
               <td>
                 <strong>{{ player.name }}</strong>
+                @if (player.overseas) {
+                  <span class="tag">Overseas</span>
+                }
               </td>
               <td class="wide">{{ player.category }}</td>
               <td class="number wide">{{ player.age }}</td>
@@ -65,7 +71,7 @@
       </table>
     </div>
   } @else {
-    <p class="empty">No players yet. Add everyone who will be up for auction.</p>
+    <p class="empty">No players yet. Add them one by one, or import a list you made in Excel.</p>
   }
 </section>
 
@@ -93,15 +99,23 @@
       <input name="playerAge" type="number" [(ngModel)]="age" required min="10" max="70" />
     </label>
     <label>
-      Base price (₹)
+      Base price, in lakh (₹)
       <input
-        name="playerBiddingPrice"
+        name="playerLakh"
         type="number"
-        [(ngModel)]="biddingPrice"
+        [(ngModel)]="lakh"
         required
-        min="1"
+        min="0.00001"
+        max="9999999"
         step="any"
       />
+    </label>
+    @if (biddingPrice()) {
+      <p class="muted">That is {{ biddingPrice() | money }}.</p>
+    }
+    <label class="check">
+      <input name="playerOverseas" type="checkbox" [(ngModel)]="overseas" />
+      Overseas player
     </label>
     @if (formError()) {
       <p class="message bad" role="alert">{{ formError() }}</p>
@@ -114,3 +128,5 @@
     </div>
   </form>
 </dialog>
+
+<app-import-dialog #importer [players]="players()" (changed)="changed.emit()" />

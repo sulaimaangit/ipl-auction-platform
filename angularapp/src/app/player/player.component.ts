@@ -15,12 +15,13 @@ import { errorMessage } from '../api';
 import { AdminService } from '../services/admin.service';
 import { ConfirmService } from '../shared/confirm.service';
 import { CrestComponent } from '../shared/crest.component';
-import { MoneyPipe } from '../shared/money';
+import { LAKH, MoneyPipe } from '../shared/money';
 import { NoticeService } from '../shared/notice.service';
+import { ImportDialogComponent } from './import-dialog.component';
 
 @Component({
   selector: 'app-player',
-  imports: [FormsModule, MoneyPipe, CrestComponent],
+  imports: [FormsModule, MoneyPipe, CrestComponent, ImportDialogComponent],
   templateUrl: './player.component.html',
 })
 export class PlayerComponent {
@@ -49,7 +50,10 @@ export class PlayerComponent {
   protected readonly name = signal('');
   protected readonly age = signal<number | null>(null);
   protected readonly category = signal('');
-  protected readonly biddingPrice = signal<number | null>(null);
+  /** Base prices are usually 20 lakh to 2 crore, so lakh is the easiest to type. */
+  protected readonly lakh = signal<number | null>(null);
+  protected readonly biddingPrice = computed(() => Math.round((this.lakh() ?? 0) * LAKH));
+  protected readonly overseas = signal(false);
   protected readonly added = signal('');
   protected readonly formError = signal('');
   protected readonly error = signal('');
@@ -65,7 +69,8 @@ export class PlayerComponent {
     this.name.set(player.name);
     this.age.set(player.age);
     this.category.set(player.category);
-    this.biddingPrice.set(player.biddingPrice);
+    this.lakh.set(player.biddingPrice / LAKH);
+    this.overseas.set(player.overseas);
     this.dialog().nativeElement.showModal();
   }
 
@@ -74,10 +79,16 @@ export class PlayerComponent {
     const name = this.name();
     const age = this.age();
     const biddingPrice = this.biddingPrice();
-    if (age === null || biddingPrice === null) {
+    if (age === null || !biddingPrice) {
       return;
     }
-    const player = { name, age, category: this.category(), biddingPrice };
+    const player = {
+      name,
+      age,
+      category: this.category(),
+      biddingPrice,
+      overseas: this.overseas(),
+    };
     this.adminService.savePlayer(id, player).subscribe({
       next: () => {
         this.clearForm();
@@ -118,7 +129,8 @@ export class PlayerComponent {
     this.name.set('');
     this.age.set(null);
     this.category.set('');
-    this.biddingPrice.set(null);
+    this.lakh.set(null);
+    this.overseas.set(false);
     this.added.set('');
     this.formError.set('');
     // Otherwise the emptied fields are marked as mistakes.

@@ -35,6 +35,8 @@ import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
         "app.admin.password=",
         "app.jwt.secret=",
         "app.auction.min-increment=100",
+        "app.squad.max-players=3",
+        "app.squad.max-overseas=1",
         // Tests close expired auctions themselves.
         "app.auction.close-check-interval=1h",
 })
@@ -74,7 +76,8 @@ abstract class ApiTest {
 
     @BeforeEach
     void resetDatabase() throws Exception {
-        jdbc.execute("truncate bid, auction, player, users, team restart identity");
+        // The auction first, as the live stream reads it first too: otherwise the two can block each other.
+        jdbc.execute("truncate auction, bid, squad_change, player, users, team restart identity");
         admin = tokenForNew(Role.ADMIN);
         organizer = tokenForNew(Role.ORGANIZER);
     }
@@ -107,6 +110,10 @@ abstract class ApiTest {
 
     long createPlayer(String name, int price) throws Exception {
         return id(post(admin, "/api/player", player(name, 32, "Batsman", price)));
+    }
+
+    long createOverseasPlayer(String name, int price) throws Exception {
+        return id(post(admin, "/api/player", player(name, 32, "Bowler", price).replace("}", ",\"overseas\":true}")));
     }
 
     static String player(String name, int age, String category, int price) {

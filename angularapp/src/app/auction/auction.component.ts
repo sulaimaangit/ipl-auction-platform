@@ -7,7 +7,7 @@ import { Observable } from 'rxjs';
 
 import { Auction, CurrentAuction } from '../../models/auction.model';
 import { CATEGORIES, Player, filterPlayers } from '../../models/player.model';
-import { Team, teamIdsByName } from '../../models/team.model';
+import { SquadLimits, Team, squadProblem, teamIdsByName } from '../../models/team.model';
 import { errorMessage } from '../api';
 import { AdminService } from '../services/admin.service';
 import { AuctionService } from '../services/auction.service';
@@ -103,6 +103,13 @@ export class AuctionComponent {
     () => (this.auction()?.minimumNextBid ?? 0) > this.budget(),
   );
 
+  private readonly squadLimits = signal<SquadLimits | null>(null);
+  protected readonly squadProblem = computed(() => {
+    const team = this.myTeam();
+    const auction = this.auction();
+    return team && auction ? squadProblem(team, auction.player, this.squadLimits()) : '';
+  });
+
   protected readonly categories = CATEGORIES;
   protected readonly search = signal('');
   protected readonly category = signal('');
@@ -120,14 +127,21 @@ export class AuctionComponent {
       .watch()
       .pipe(takeUntilDestroyed())
       .subscribe((update) => {
+        const reconnected = update !== null && !this.connected();
         this.connected.set(update !== null);
         if (update) {
-          this.show(update);
+          this.show(update, reconnected);
         }
       });
 
     const timer = setInterval(() => this.now.set(Date.now()), 250);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
+
+    this.adminService.getSquadLimits().subscribe({
+      next: (limits) => this.squadLimits.set(limits),
+      // The backend still refuses such a bid, and says why.
+      error: () => undefined,
+    });
 
     // Also when an admin gives this user a team while the page is open.
     effect(() => {
@@ -167,7 +181,7 @@ export class AuctionComponent {
     }
   }
 
-  private show({ auction, serverTime }: CurrentAuction): void {
+  private show({ auction, serverTime }: CurrentAuction, reconnected: boolean): void {
     const previous = this.auction();
     const firstUpdate = !this.loaded();
     this.now.set(Date.now());
@@ -180,7 +194,9 @@ export class AuctionComponent {
       this.amount.set(auction?.minimumNextBid ?? null);
       this.error.set('');
     }
-    if (!firstUpdate && (isNewAuction || auction?.status !== previous?.status)) {
+    // Every update but a bid can mean other budgets or players.
+    const isNewBid = !isNewAuction && auction?.bids.length !== previous?.bids.length;
+    if (!firstUpdate && (!isNewBid || reconnected || auction?.status !== previous?.status)) {
       this.loadTeamsAndPlayers();
     }
   }

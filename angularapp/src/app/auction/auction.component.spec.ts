@@ -19,6 +19,7 @@ const RCB: Team = {
   spent: 0,
   remainingBudget: 5000,
   playerCount: 0,
+  overseasCount: 0,
 };
 
 const LIVE: Auction = {
@@ -30,6 +31,7 @@ const LIVE: Auction = {
     age: 32,
     category: 'Batsman',
     biddingPrice: 1000,
+    overseas: false,
     sold: false,
     soldPrice: null,
     teamId: null,
@@ -49,6 +51,7 @@ const LIVE: Auction = {
 describe('AuctionComponent', () => {
   let updates: Subject<CurrentAuction | null>;
   let fixture: ComponentFixture<AuctionComponent>;
+  const getTeams = vi.fn();
   const auctionService = { watch: vi.fn(), placeBid: vi.fn(), start: vi.fn(), close: vi.fn() };
 
   function open(role: Role, teamId: number | null = null): void {
@@ -61,16 +64,22 @@ describe('AuctionComponent', () => {
       role,
       teamId,
       teamName: null,
+      active: true,
     };
     updates = new Subject();
     auctionService.watch.mockReturnValue(updates);
+    getTeams.mockReset().mockReturnValue(of([RCB]));
     auctionService.placeBid.mockReset().mockReturnValue(of(LIVE));
     TestBed.configureTestingModule({
       providers: [
         { provide: AuctionService, useValue: auctionService },
         {
           provide: AdminService,
-          useValue: { getTeams: () => of([RCB]), getPlayers: () => of([LIVE.player]) },
+          useValue: {
+            getTeams,
+            getPlayers: () => of([LIVE.player]),
+            getSquadLimits: () => of({ maxPlayers: 25, maxOverseas: 8 }),
+          },
         },
         provideRouter([]),
         {
@@ -171,6 +180,47 @@ describe('AuctionComponent', () => {
 
     await receive({ id: 12, minimumNextBid: 6000 });
     expect(text()).toContain('The next bid is ₹6,000. That is more than your team has left.');
+    expect(button('Bid')).toBeUndefined();
+  });
+
+  it('uses a new budget straight away', async () => {
+    open('BIDDER', RCB.id);
+    getTeams.mockReturnValue(of([{ ...RCB, maximumBudget: 500, remainingBudget: 500 }]));
+    await receive({});
+    expect(button('Bid ₹1,000')).toBeUndefined();
+
+    getTeams.mockReturnValue(of([RCB]));
+    await receive({});
+    expect(button('Bid ₹1,000')?.disabled).toBe(false);
+  });
+
+  it('fetches the budgets again after a lost connection, even when there are new bids', async () => {
+    open('BIDDER', RCB.id);
+    await receive({});
+    updates.next(null);
+    getTeams.mockClear();
+    const firstBid = { teamName: 'CSK', amount: 1000, placedAt: LIVE.startedAt };
+    await receive({ bids: [firstBid] });
+    expect(getTeams).toHaveBeenCalledOnce();
+
+    // An ordinary bid does not change any budget.
+    await receive({ bids: [{ ...firstBid, amount: 1100 }, firstBid] });
+    expect(getTeams).toHaveBeenCalledOnce();
+  });
+
+  it('does not offer a bid when the squad has no room for the player', async () => {
+    open('BIDDER', RCB.id);
+    getTeams.mockReturnValue(of([{ ...RCB, playerCount: 12, overseasCount: 8 }]));
+    await receive({});
+    expect(button('Bid ₹1,000')).toBeDefined();
+
+    await receive({ id: 11, player: { ...LIVE.player, overseas: true } });
+    expect(text()).toContain('already has 8 overseas players');
+    expect(button('Bid')).toBeUndefined();
+
+    getTeams.mockReturnValue(of([{ ...RCB, playerCount: 25 }]));
+    await receive({ id: 12 });
+    expect(text()).toContain('The squad is full');
     expect(button('Bid')).toBeUndefined();
   });
 

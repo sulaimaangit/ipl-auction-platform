@@ -15,10 +15,12 @@ import com.examly.springapp.configuration.AuctionProperties;
 import com.examly.springapp.dto.AuctionHistoryResponse;
 import com.examly.springapp.dto.AuctionResponse;
 import com.examly.springapp.dto.CurrentAuctionResponse;
+import com.examly.springapp.dto.SquadChangesResponse;
 import com.examly.springapp.entity.Auction;
 import com.examly.springapp.entity.AuctionStatus;
 import com.examly.springapp.entity.Bid;
 import com.examly.springapp.entity.Player;
+import com.examly.springapp.entity.SquadChange;
 import com.examly.springapp.entity.Team;
 import com.examly.springapp.entity.User;
 import com.examly.springapp.exception.ConflictException;
@@ -27,10 +29,13 @@ import com.examly.springapp.exception.PlayerAlreadyAssignedException;
 import com.examly.springapp.repository.AuctionRepo;
 import com.examly.springapp.repository.BidRepo;
 import com.examly.springapp.repository.PlayerRepo;
+import com.examly.springapp.repository.SquadChangeRepo;
 import com.examly.springapp.repository.TeamRepo;
 import com.examly.springapp.repository.UserRepo;
 import com.examly.springapp.service.AuctionChangedEvent;
 import com.examly.springapp.service.AuctionService;
+import com.examly.springapp.service.Rupees;
+import com.examly.springapp.service.SquadRules;
 import com.examly.springapp.service.TeamBudget;
 
 /**
@@ -47,20 +52,24 @@ public class AuctionServiceImpl implements AuctionService {
     private final PlayerRepo playerRepo;
     private final TeamRepo teamRepo;
     private final UserRepo userRepo;
+    private final SquadChangeRepo squadChangeRepo;
     private final TeamBudget teamBudget;
+    private final SquadRules squadRules;
     private final AuctionProperties properties;
     private final ApplicationEventPublisher events;
     private final TransactionTemplate transaction;
 
     public AuctionServiceImpl(AuctionRepo auctionRepo, BidRepo bidRepo, PlayerRepo playerRepo, TeamRepo teamRepo,
-            UserRepo userRepo, TeamBudget teamBudget, AuctionProperties properties, ApplicationEventPublisher events,
-            TransactionTemplate transaction) {
+            UserRepo userRepo, SquadChangeRepo squadChangeRepo, TeamBudget teamBudget, SquadRules squadRules,
+            AuctionProperties properties, ApplicationEventPublisher events, TransactionTemplate transaction) {
         this.auctionRepo = auctionRepo;
         this.bidRepo = bidRepo;
         this.playerRepo = playerRepo;
         this.teamRepo = teamRepo;
         this.userRepo = userRepo;
+        this.squadChangeRepo = squadChangeRepo;
         this.teamBudget = teamBudget;
+        this.squadRules = squadRules;
         this.properties = properties;
         this.events = events;
         this.transaction = transaction;
@@ -99,9 +108,10 @@ public class AuctionServiceImpl implements AuctionService {
         }
         BigDecimal minimum = auction.minimumNextBid(properties.minIncrement());
         if (amount.compareTo(minimum) < 0) {
-            throw new ConflictException("The next bid must be at least " + minimum.toPlainString() + ".");
+            throw new ConflictException("The next bid must be at least " + Rupees.format(minimum) + ".");
         }
         Team team = teamRepo.findByIdForUpdate(teamId).orElseThrow(() -> new NotFoundException("Team"));
+        squadRules.requireRoomFor(team, auction.getPlayer());
         teamBudget.requireCanAfford(team, amount);
 
         auction.recordBid(team, amount, now, properties.bidExtension());
@@ -175,6 +185,15 @@ public class AuctionServiceImpl implements AuctionService {
                 PageRequest.of(Math.max(page, 0), HISTORY_PAGE_SIZE));
         return new AuctionHistoryResponse(
                 result.map(AuctionHistoryResponse.Item::of).getContent(), result.getNumber(), result.getTotalPages());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SquadChangesResponse getSquadChanges(int page) {
+        Page<SquadChange> result =
+                squadChangeRepo.findAllByOrderByIdDesc(PageRequest.of(Math.max(page, 0), HISTORY_PAGE_SIZE));
+        return new SquadChangesResponse(
+                result.map(SquadChangesResponse.Item::of).getContent(), result.getNumber(), result.getTotalPages());
     }
 
     private Auction lockAuction(Long id) {

@@ -9,8 +9,8 @@
         }
         @if (auction(); as auction) {
           <p class="on-board-muted">
-            Lot {{ auction.id }}: {{ auction.player.category }}, age {{ auction.player.age }}, base
-            price
+            Lot {{ auction.id }}: {{ auction.player.category }}, age {{ auction.player.age
+            }}{{ auction.player.overseas ? ', overseas' : '' }}, base price
             {{ auction.startingPrice | money }}
           </p>
           <h2>{{ auction.player.name }}</h2>
@@ -119,7 +119,10 @@
                   <li>
                     <span>
                       <strong>{{ player.name }}</strong>
-                      <small>{{ player.category }}, {{ player.biddingPrice | money }}</small>
+                      <small>
+                        {{ player.category }}{{ player.overseas ? ', overseas' : '' }},
+                        {{ player.biddingPrice | money }}
+                      </small>
                     </span>
                     <button
                       type="button"
@@ -167,7 +170,9 @@
                       }
                     </strong>
                   </p>
-                  @if (pricedOut()) {
+                  @if (squadProblem(); as problem) {
+                    <p class="message bad">{{ problem }}</p>
+                  } @else if (pricedOut()) {
                     <p class="message bad">
                       The next bid is {{ auction.minimumNextBid | money }}. That is more than your
                       team has left.
@@ -292,7 +297,7 @@
             <li>
               <span>
                 {{ player.name }}
-                <small>{{ player.category }}</small>
+                <small>{{ player.category }}{{ player.overseas ? ', overseas' : '' }}</small>
               </span>
               <span class="number">{{ player.biddingPrice | money }}</span>
             </li>

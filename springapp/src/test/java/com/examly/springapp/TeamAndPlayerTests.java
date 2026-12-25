@@ -1,8 +1,10 @@
 package com.examly.springapp;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -38,6 +40,19 @@ class TeamAndPlayerTests extends ApiTest {
     }
 
     @Test
+    void teamNamesAreUniqueIgnoringCase() throws Exception {
+        long rcb = createTeam("RCB", 1000);
+        long csk = createTeam("CSK", 1000);
+        String taken = "There is already a team called rcb.";
+
+        post(admin, "/api/team", "{\"name\":\" rcb \",\"maximumBudget\":1000}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(taken));
+        put(admin, "/api/team/" + csk, "{\"name\":\"rcb\",\"maximumBudget\":1000}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(taken));
+        put(admin, "/api/team/" + rcb, "{\"name\":\"Rcb\",\"maximumBudget\":1000}").andExpect(status().isOk());
+    }
+
+    @Test
     void playersCanBeCreatedChangedAndDeleted() throws Exception {
         long id = createPlayer("Virat", 10000);
         put(admin, "/api/player/" + id, player("Kohli", 33, "Batsman", 12000))
@@ -65,6 +80,23 @@ class TeamAndPlayerTests extends ApiTest {
     }
 
     @Test
+    void manyPlayersCanBeAddedAtOnceButOnlyIfAllAreValid() throws Exception {
+        String virat = player("Virat", 32, "Batsman", 100);
+        String nameless = player("", 32, "Batsman", 100);
+
+        post(organizer, "/api/player/import", "{\"players\":[" + virat + "]}").andExpect(status().isForbidden());
+        post(admin, "/api/player/import", "{\"players\":[]}").andExpect(status().isBadRequest());
+        post(admin, "/api/player/import", "{\"players\":[" + virat + "," + nameless + "]}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("players[1].name")));
+        get(admin, "/api/player").andExpect(jsonPath("$", hasSize(0)));
+
+        post(admin, "/api/player/import", "{\"players\":[" + virat + "," + player("Bumrah", 30, "Bowler", 200) + "]}")
+                .andExpect(status().isCreated());
+        get(admin, "/api/player").andExpect(jsonPath("$[*].name", contains("Virat", "Bumrah")));
+    }
+
+    @Test
     void assigningAPlayerSpendsTheirBasePrice() throws Exception {
         long team = createTeam("RCB", 1000);
         long player = createPlayer("Virat", 600);
@@ -85,7 +117,7 @@ class TeamAndPlayerTests extends ApiTest {
         long team = createTeam("RCB", 1000);
         assign(team, createPlayer("Virat", 600)).andExpect(status().isCreated());
         assign(team, createPlayer("Faf", 401)).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value(containsString("400.00")));
+                .andExpect(jsonPath("$.detail").value(containsString("RCB only has ₹400 left")));
         assign(team, createPlayer("Siraj", 400)).andExpect(status().isCreated());
     }
 
@@ -112,6 +144,27 @@ class TeamAndPlayerTests extends ApiTest {
     }
 
     @Test
+    void directSalesAndReleasesAreRecorded() throws Exception {
+        long team = createTeam("RCB", 1000);
+        long player = createPlayer("Virat", 600);
+        assign(team, player).andExpect(status().isCreated());
+        put(organizer, "/api/organizer/release-player/" + player, null).andExpect(status().isOk());
+
+        get(null, "/api/auction/squad-changes").andExpect(status().isUnauthorized());
+        get(bidderFor(team), "/api/auction/squad-changes")
+                .andExpect(jsonPath("$.items[*].type", contains("RELEASE", "DIRECT_SALE")))
+                .andExpect(jsonPath("$.items[*].price", contains(600.0, 600.0)))
+                .andExpect(jsonPath("$.items[0].playerName").value("Virat"))
+                .andExpect(jsonPath("$.items[0].teamName").value("RCB"))
+                .andExpect(jsonPath("$.totalPages").value(1));
+
+        // Both are part of the history now.
+        delete(admin, "/api/player/" + player).andExpect(status().isConflict());
+        delete(admin, "/api/team/" + team).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("has had players")));
+    }
+
+    @Test
     void teamsWithPlayersCannotBeDeleted() throws Exception {
         long team = createTeam("RCB", 1000);
         long player = createPlayer("Virat", 600);
@@ -127,6 +180,33 @@ class TeamAndPlayerTests extends ApiTest {
         assign(team, createPlayer("Virat", 600));
         put(admin, "/api/team/" + team, "{\"name\":\"RCB\",\"maximumBudget\":599}").andExpect(status().isConflict());
         put(admin, "/api/team/" + team, "{\"name\":\"RCB\",\"maximumBudget\":600}").andExpect(status().isOk());
+    }
+
+    @Test
+    void adminsSetTheBudgetOfAllTeamsAtOnce() throws Exception {
+        long rcb = createTeam("RCB", 1000);
+        createTeam("CSK", 5000);
+        assign(rcb, createPlayer("Virat", 600));
+
+        put(organizer, "/api/team/budget", "{\"maximumBudget\":3000}").andExpect(status().isForbidden());
+        put(admin, "/api/team/budget", "{\"maximumBudget\":0}").andExpect(status().isBadRequest());
+        put(admin, "/api/team/budget", "{\"maximumBudget\":3000}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].maximumBudget", contains(3000.0, 3000.0)))
+                .andExpect(jsonPath("$[*].remainingBudget", contains(3000.0, 2400.0)));
+    }
+
+    @Test
+    void noBudgetChangesWhenOneTeamHasAlreadySpentMore() throws Exception {
+        long rcb = createTeam("RCB", 1000);
+        createTeam("CSK", 5000);
+        assign(rcb, createPlayer("Virat", 600));
+
+        put(admin, "/api/team/budget", "{\"maximumBudget\":599}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("RCB")))
+                .andExpect(jsonPath("$.detail").value(not(containsString("CSK"))));
+        get(admin, "/api/team").andExpect(jsonPath("$[*].maximumBudget", contains(5000.0, 1000.0)));
     }
 
     @Test
@@ -147,6 +227,23 @@ class TeamAndPlayerTests extends ApiTest {
         get(organizer, "/api/organizer/unsold-players?category=All").andExpect(jsonPath("$", hasSize(2)));
         get(organizer, "/api/organizer/unsold-players?category=Bowler").andExpect(jsonPath("$", hasSize(1)));
         get(organizer, "/api/organizer/player-list/category/All").andExpect(jsonPath("$", hasSize(3)));
+    }
+
+    @Test
+    void squadsHaveAMaximumSize() throws Exception {
+        long team = createTeam("RCB", 1000);
+        assign(team, createPlayer("A", 100)).andExpect(status().isCreated());
+        assign(team, createOverseasPlayer("B", 100)).andExpect(status().isCreated());
+        assign(team, createOverseasPlayer("C", 100)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("RCB cannot have more than 1 overseas players."));
+        assign(team, createPlayer("D", 100)).andExpect(status().isCreated());
+        assign(team, createPlayer("E", 100)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("RCB cannot have more than 3 players."));
+
+        get(organizer, "/api/team/" + team).andExpect(jsonPath("$.playerCount").value(3))
+                .andExpect(jsonPath("$.overseasCount").value(1));
+        get(organizer, "/api/team/limits").andExpect(jsonPath("$.maxPlayers").value(3))
+                .andExpect(jsonPath("$.maxOverseas").value(1));
     }
 
     @Test

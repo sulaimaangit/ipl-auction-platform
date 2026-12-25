@@ -26,6 +26,23 @@ li:last-child {
   font-size: 0.9375rem;
 }
 
+.disabled {
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 4px;
+  background: var(--red-tint);
+  color: var(--red);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.account {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
 .missing {
   border-color: #b98900;
   background: var(--lamp-tint);

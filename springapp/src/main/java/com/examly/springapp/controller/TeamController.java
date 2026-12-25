@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.examly.springapp.configuration.SquadLimits;
+import com.examly.springapp.dto.BudgetRequest;
 import com.examly.springapp.dto.TeamRequest;
 import com.examly.springapp.dto.TeamResponse;
 import com.examly.springapp.service.TeamService;
@@ -24,14 +26,21 @@ import jakarta.validation.Valid;
 public class TeamController {
 
     private final TeamService teamService;
+    private final SquadLimits squadLimits;
 
-    public TeamController(TeamService teamService) {
+    public TeamController(TeamService teamService, SquadLimits squadLimits) {
         this.teamService = teamService;
+        this.squadLimits = squadLimits;
     }
 
     @PostMapping
     public TeamResponse addTeam(@Valid @RequestBody TeamRequest request) {
         return teamService.addTeam(request);
+    }
+
+    @PutMapping("/budget")
+    public List<TeamResponse> setBudgetOfAllTeams(@Valid @RequestBody BudgetRequest request) {
+        return teamService.setBudgetOfAllTeams(request.maximumBudget());
     }
 
     @PutMapping("/{teamId}")
@@ -42,6 +51,11 @@ public class TeamController {
     @GetMapping
     public List<TeamResponse> getAllTeam() {
         return teamService.getAllTeam();
+    }
+
+    @GetMapping("/limits")
+    public SquadLimits getSquadLimits() {
+        return squadLimits;
     }
 
     @GetMapping("/{teamId}")

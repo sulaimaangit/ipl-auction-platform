@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.examly.springapp.dto.PlayerImportRequest;
 import com.examly.springapp.dto.PlayerRequest;
 import com.examly.springapp.dto.PlayerResponse;
 import com.examly.springapp.service.PlayerService;
@@ -32,6 +33,12 @@ public class PlayerController {
     @PostMapping
     public PlayerResponse addPlayer(@Valid @RequestBody PlayerRequest request) {
         return playerService.addPlayer(request);
+    }
+
+    @PostMapping("/import")
+    @ResponseStatus(HttpStatus.CREATED)
+    public List<PlayerResponse> importPlayers(@Valid @RequestBody PlayerImportRequest request) {
+        return playerService.addPlayers(request.players());
     }
 
     @PutMapping("/{playerId}")

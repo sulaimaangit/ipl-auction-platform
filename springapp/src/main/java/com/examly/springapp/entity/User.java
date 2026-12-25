@@ -35,6 +35,12 @@ public class User {
     @JoinColumn(name = "team_id")
     private Team team;
 
+    /** False when an admin has disabled the account. */
+    private boolean active = true;
+
+    /** Login tokens carry this number, and stop working when it changes. */
+    private int loginVersion;
+
     protected User() {
     }
 
@@ -56,8 +62,22 @@ public class User {
         return password;
     }
 
-    public void setPassword(String passwordHash) {
+    /** Also ends every login made with the old password. */
+    public void changePassword(String passwordHash) {
         this.password = passwordHash;
+        this.loginVersion++;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+
+    public int getLoginVersion() {
+        return loginVersion;
     }
 
     public void updateDetails(String username, String fullName, String email, String phone) {
