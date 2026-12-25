@@ -127,6 +127,27 @@ class TeamAndPlayerTests extends ApiTest {
     }
 
     @Test
+    void directSalesAndReleasesAreRecorded() throws Exception {
+        long team = createTeam("RCB", 1000);
+        long player = createPlayer("Virat", 600);
+        assign(team, player).andExpect(status().isCreated());
+        put(organizer, "/api/organizer/release-player/" + player, null).andExpect(status().isOk());
+
+        get(null, "/api/auction/squad-changes").andExpect(status().isUnauthorized());
+        get(bidderFor(team), "/api/auction/squad-changes")
+                .andExpect(jsonPath("$.items[*].type", contains("RELEASE", "DIRECT_SALE")))
+                .andExpect(jsonPath("$.items[*].price", contains(600.0, 600.0)))
+                .andExpect(jsonPath("$.items[0].playerName").value("Virat"))
+                .andExpect(jsonPath("$.items[0].teamName").value("RCB"))
+                .andExpect(jsonPath("$.totalPages").value(1));
+
+        // Both are part of the history now.
+        delete(admin, "/api/player/" + player).andExpect(status().isConflict());
+        delete(admin, "/api/team/" + team).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("has had players")));
+    }
+
+    @Test
     void teamsWithPlayersCannotBeDeleted() throws Exception {
         long team = createTeam("RCB", 1000);
         long player = createPlayer("Virat", 600);

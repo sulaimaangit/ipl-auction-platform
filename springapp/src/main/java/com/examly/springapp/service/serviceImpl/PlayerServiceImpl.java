@@ -13,6 +13,7 @@ import com.examly.springapp.exception.ConflictException;
 import com.examly.springapp.exception.NotFoundException;
 import com.examly.springapp.repository.AuctionRepo;
 import com.examly.springapp.repository.PlayerRepo;
+import com.examly.springapp.repository.SquadChangeRepo;
 import com.examly.springapp.service.AuctionChangedEvent;
 import com.examly.springapp.service.PlayerService;
 
@@ -21,11 +22,14 @@ public class PlayerServiceImpl implements PlayerService {
 
     private final PlayerRepo playerRepo;
     private final AuctionRepo auctionRepo;
+    private final SquadChangeRepo squadChangeRepo;
     private final ApplicationEventPublisher events;
 
-    public PlayerServiceImpl(PlayerRepo playerRepo, AuctionRepo auctionRepo, ApplicationEventPublisher events) {
+    public PlayerServiceImpl(PlayerRepo playerRepo, AuctionRepo auctionRepo, SquadChangeRepo squadChangeRepo,
+            ApplicationEventPublisher events) {
         this.playerRepo = playerRepo;
         this.auctionRepo = auctionRepo;
+        this.squadChangeRepo = squadChangeRepo;
         this.events = events;
     }
 
@@ -68,7 +72,7 @@ public class PlayerServiceImpl implements PlayerService {
         if (player.isSold()) {
             throw new ConflictException(player.getName() + " belongs to a team. Release them first.");
         }
-        if (auctionRepo.existsByPlayerId(playerId)) {
+        if (auctionRepo.existsByPlayerId(playerId) || squadChangeRepo.existsByPlayerId(playerId)) {
             throw new ConflictException(player.getName() + " is part of the auction history.");
         }
         playerRepo.delete(player);

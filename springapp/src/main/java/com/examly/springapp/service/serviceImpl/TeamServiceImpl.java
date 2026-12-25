@@ -15,6 +15,7 @@ import com.examly.springapp.exception.ConflictException;
 import com.examly.springapp.exception.NotFoundException;
 import com.examly.springapp.repository.BidRepo;
 import com.examly.springapp.repository.PlayerRepo;
+import com.examly.springapp.repository.SquadChangeRepo;
 import com.examly.springapp.repository.TeamRepo;
 import com.examly.springapp.service.AuctionChangedEvent;
 import com.examly.springapp.service.Rupees;
@@ -27,14 +28,16 @@ public class TeamServiceImpl implements TeamService {
     private final TeamRepo teamRepo;
     private final PlayerRepo playerRepo;
     private final BidRepo bidRepo;
+    private final SquadChangeRepo squadChangeRepo;
     private final TeamBudget teamBudget;
     private final ApplicationEventPublisher events;
 
-    public TeamServiceImpl(TeamRepo teamRepo, PlayerRepo playerRepo, BidRepo bidRepo, TeamBudget teamBudget,
-            ApplicationEventPublisher events) {
+    public TeamServiceImpl(TeamRepo teamRepo, PlayerRepo playerRepo, BidRepo bidRepo, SquadChangeRepo squadChangeRepo,
+            TeamBudget teamBudget, ApplicationEventPublisher events) {
         this.teamRepo = teamRepo;
         this.playerRepo = playerRepo;
         this.bidRepo = bidRepo;
+        this.squadChangeRepo = squadChangeRepo;
         this.teamBudget = teamBudget;
         this.events = events;
     }
@@ -112,6 +115,9 @@ public class TeamServiceImpl implements TeamService {
         }
         if (bidRepo.existsByTeamId(teamId)) {
             throw new ConflictException(team.getName() + " has placed bids, so it is part of the auction history.");
+        }
+        if (squadChangeRepo.existsByTeamId(teamId)) {
+            throw new ConflictException(team.getName() + " has had players, so it is part of the auction history.");
         }
         teamRepo.delete(team);
         events.publishEvent(new AuctionChangedEvent());

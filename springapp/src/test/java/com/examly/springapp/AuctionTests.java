@@ -232,9 +232,9 @@ class AuctionTests extends ApiTest {
             nextUpdate(stream);
             put(admin, "/api/player/" + player, player("Virat", 32, "Batsman", 1500)).andExpect(status().isOk());
             nextUpdate(stream);
-            delete(admin, "/api/player/" + player).andExpect(status().isNoContent());
+            long faf = createPlayer("Faf", 1000);
             nextUpdate(stream);
-            createPlayer("Faf", 1000);
+            delete(admin, "/api/player/" + faf).andExpect(status().isNoContent());
             nextUpdate(stream);
             long csk = createTeam("CSK", 5000);
             nextUpdate(stream);

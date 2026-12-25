@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 
-import { Auction, AuctionHistory, CurrentAuction } from '../../models/auction.model';
+import { Auction, AuctionHistory, CurrentAuction, SquadChanges } from '../../models/auction.model';
 import { API_URL } from '../api';
 import { AuthService } from './auth.service';
 
@@ -42,6 +42,11 @@ export class AuctionService {
 
   getHistory(page: number): Observable<AuctionHistory> {
     return this.http.get<AuctionHistory>(`${API_URL}/auction/history`, { params: { page } });
+  }
+
+  /** Sales at the base price and releases. */
+  getSquadChanges(page: number): Observable<SquadChanges> {
+    return this.http.get<SquadChanges>(`${API_URL}/auction/squad-changes`, { params: { page } });
   }
 
   /**
