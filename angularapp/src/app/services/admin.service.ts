@@ -22,6 +22,11 @@ export class AdminService {
       : this.http.put<Team>(`${API_URL}/team/${id}`, team);
   }
 
+  /** Changes all teams, or none when one of them has already spent more. */
+  setBudgetOfAllTeams(maximumBudget: number): Observable<Team[]> {
+    return this.http.put<Team[]>(`${API_URL}/team/budget`, { maximumBudget });
+  }
+
   deleteTeam(id: number): Observable<void> {
     return this.http.delete<void>(`${API_URL}/team/${id}`);
   }

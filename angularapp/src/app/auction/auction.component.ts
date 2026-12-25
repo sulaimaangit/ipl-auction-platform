@@ -180,7 +180,9 @@ export class AuctionComponent {
       this.amount.set(auction?.minimumNextBid ?? null);
       this.error.set('');
     }
-    if (!firstUpdate && (isNewAuction || auction?.status !== previous?.status)) {
+    // Every update but a bid can mean other budgets or players.
+    const isNewBid = !isNewAuction && auction?.bids.length !== previous?.bids.length;
+    if (!firstUpdate && (!isNewBid || auction?.status !== previous?.status)) {
       this.loadTeamsAndPlayers();
     }
   }

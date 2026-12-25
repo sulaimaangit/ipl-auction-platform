@@ -49,6 +49,7 @@ const LIVE: Auction = {
 describe('AuctionComponent', () => {
   let updates: Subject<CurrentAuction | null>;
   let fixture: ComponentFixture<AuctionComponent>;
+  const getTeams = vi.fn();
   const auctionService = { watch: vi.fn(), placeBid: vi.fn(), start: vi.fn(), close: vi.fn() };
 
   function open(role: Role, teamId: number | null = null): void {
@@ -64,13 +65,14 @@ describe('AuctionComponent', () => {
     };
     updates = new Subject();
     auctionService.watch.mockReturnValue(updates);
+    getTeams.mockReset().mockReturnValue(of([RCB]));
     auctionService.placeBid.mockReset().mockReturnValue(of(LIVE));
     TestBed.configureTestingModule({
       providers: [
         { provide: AuctionService, useValue: auctionService },
         {
           provide: AdminService,
-          useValue: { getTeams: () => of([RCB]), getPlayers: () => of([LIVE.player]) },
+          useValue: { getTeams, getPlayers: () => of([LIVE.player]) },
         },
         provideRouter([]),
         {
@@ -172,6 +174,17 @@ describe('AuctionComponent', () => {
     await receive({ id: 12, minimumNextBid: 6000 });
     expect(text()).toContain('The next bid is ₹6,000. That is more than your team has left.');
     expect(button('Bid')).toBeUndefined();
+  });
+
+  it('uses a new budget straight away', async () => {
+    open('BIDDER', RCB.id);
+    getTeams.mockReturnValue(of([{ ...RCB, maximumBudget: 500, remainingBudget: 500 }]));
+    await receive({});
+    expect(button('Bid ₹1,000')).toBeUndefined();
+
+    getTeams.mockReturnValue(of([RCB]));
+    await receive({});
+    expect(button('Bid ₹1,000')?.disabled).toBe(false);
   });
 
   it('tells bidders without a team what to do', async () => {

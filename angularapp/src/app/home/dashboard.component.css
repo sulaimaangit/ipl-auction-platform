@@ -1,0 +1,208 @@
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 3.5rem;
+  align-items: center;
+  max-width: 1160px;
+  min-height: 24rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.25rem;
+}
+
+.hero section {
+  display: grid;
+  gap: 1.1rem;
+}
+
+h1 {
+  font-size: clamp(2.25rem, 4.5vw, 3.5rem);
+  font-stretch: 72%;
+  font-weight: 800;
+  line-height: 1.02;
+  overflow-wrap: anywhere;
+}
+
+.hero section > p {
+  max-width: 34rem;
+  font-size: 1.15rem;
+}
+
+.hero .now {
+  gap: 0.75rem;
+  animation: rise 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.now h2 {
+  font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+  font-stretch: 72%;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.now app-price-board {
+  --plate-size: 4.5rem;
+}
+
+.status,
+.result {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  font-weight: 600;
+}
+
+.result {
+  min-height: 2.5rem;
+}
+
+.live::before {
+  content: '';
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--lamp);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+
+/* The totals, like the bottom line of a scoreboard. */
+.score {
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  background: #0a2219;
+  color: var(--on-board);
+}
+
+.score div {
+  flex: 1;
+  max-width: 24rem;
+  padding: 1rem 1.25rem;
+  text-align: center;
+}
+
+.score div + div {
+  border-left: 1px solid var(--board-line);
+}
+
+dt {
+  color: var(--on-board-muted);
+}
+
+dd {
+  margin: 0;
+  font-size: 1.75rem;
+  font-stretch: 78%;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+dd small {
+  color: var(--on-board-muted);
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.columns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.side {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.panel h2 {
+  margin-bottom: 0.5rem;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.65rem 0;
+}
+
+li + li {
+  border-top: 1px solid var(--line);
+}
+
+li > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+li div .muted {
+  display: block;
+  font-size: 0.9375rem;
+}
+
+.mine {
+  margin: 0 -0.75rem;
+  padding-inline: 0.75rem;
+  border-radius: 6px;
+  background: var(--green-tint);
+}
+
+.count {
+  flex: none;
+  min-width: 2.6rem;
+  padding: 0.2rem 0;
+  border-radius: 4px;
+  background: var(--board);
+  color: #fff;
+  font-size: 1.15rem;
+  font-stretch: 78%;
+  font-weight: 750;
+  text-align: center;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (max-width: 860px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+    min-height: 0;
+    padding: 2rem 1rem;
+  }
+
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .score div {
+    padding: 0.75rem 0.5rem;
+  }
+
+  dt {
+    font-size: 0.875rem;
+  }
+
+  dd {
+    font-size: 1.3rem;
+  }
+
+  dd small {
+    font-size: 0.95rem;
+  }
+}

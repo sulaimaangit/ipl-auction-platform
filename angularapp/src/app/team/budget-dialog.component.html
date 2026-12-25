@@ -1,0 +1,53 @@
+<dialog #dialog aria-labelledby="budget-dialog-title">
+  <form #form="ngForm" (ngSubmit)="save()">
+    <h2 id="budget-dialog-title">Set the budget for all teams</h2>
+    <label>
+      Budget for each team, in crore (₹)
+      <input
+        name="crore"
+        type="number"
+        [(ngModel)]="crore"
+        required
+        min="0.01"
+        max="99999"
+        step="any"
+      />
+    </label>
+    <div class="row" role="group" aria-label="Common budgets">
+      @for (amount of suggestions; track amount) {
+        <button
+          type="button"
+          class="secondary small"
+          [class.chosen]="crore() === amount"
+          (click)="crore.set(amount)"
+        >
+          {{ amount }} crore
+        </button>
+      }
+    </div>
+    @if (overLimit().length) {
+      <div class="message warning" role="status">
+        These teams have already spent more. Release some of their players first, or choose a higher
+        budget.
+        @for (team of overLimit(); track team.id) {
+          <br /><strong>{{ team.name }}</strong
+          >: {{ team.spent | money: 'short' }}
+        }
+      </div>
+    } @else if (budget()) {
+      <p class="muted">
+        {{ teams().length === 1 ? 'Your only team gets' : 'All ' + teams().length + ' teams get' }}
+        {{ budget() | money }}. What they have spent counts towards it.
+      </p>
+    }
+    @if (error()) {
+      <p class="message bad" role="alert">{{ error() }}</p>
+    }
+    <div class="dialog-actions">
+      <button type="button" class="secondary" (click)="dialog.close()">Close</button>
+      <button type="submit" [disabled]="form.invalid || overLimit().length || busy()">
+        Set for all teams
+      </button>
+    </div>
+  </form>
+</dialog>

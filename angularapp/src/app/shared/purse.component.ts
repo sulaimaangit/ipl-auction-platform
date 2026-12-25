@@ -9,9 +9,9 @@ import { MoneyPipe } from './money';
   imports: [MoneyPipe],
   template: `
     <span class="number">
-      <strong>{{ team().remainingBudget | money }}</strong> left
+      <strong>{{ team().remainingBudget | money: 'short' }}</strong> left
       @if (!compact()) {
-        of {{ team().maximumBudget | money }}
+        of {{ team().maximumBudget | money: 'short' }}
       }
     </span>
     <span class="bar"><span [style.width.%]="percentLeft()"></span></span>

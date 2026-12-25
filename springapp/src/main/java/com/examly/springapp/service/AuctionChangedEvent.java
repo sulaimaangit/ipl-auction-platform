@@ -1,5 +1,5 @@
 package com.examly.springapp.service;
 
-/** Something about the current auction changed; listeners should fetch its latest state. */
+/** Something about the current auction or the budgets changed; listeners should fetch the latest state. */
 public record AuctionChangedEvent() {
 }

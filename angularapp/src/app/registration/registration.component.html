@@ -1,32 +1,31 @@
-<main class="page account">
-  <div class="panel">
+<app-entrance>
+  <div>
     <h1>Create an account</h1>
-    <form class="stack" #form="ngForm" (ngSubmit)="register()">
-      <label>
-        Username
-        <input
-          id="username"
-          name="username"
-          [(ngModel)]="username"
-          #usernameField="ngModel"
-          required
-          pattern="[A-Za-z0-9._\-]{3,50}"
-          autocomplete="username"
-        />
-      </label>
-      @if (usernameField.invalid && (usernameField.dirty || usernameField.touched)) {
-        <p class="message bad">
-          Username must be 3-50 letters, digits, dots, dashes or underscores.
-        </p>
-      }
-      <app-new-password #newPassword [(password)]="password" />
-      @if (error()) {
-        <p class="message bad" role="alert">{{ error() }}</p>
-      }
-      <button type="submit" [disabled]="form.invalid || !newPassword.valid() || busy()">
-        Create account
-      </button>
-    </form>
-    <p>Already have an account? <a routerLink="/login">Log in</a></p>
+    <p class="muted">Watch auctions right away. An admin gives you a team to bid for.</p>
   </div>
-</main>
+  <form class="stack" #form="ngForm" (ngSubmit)="register()">
+    <label>
+      Username
+      <input
+        id="username"
+        name="username"
+        [(ngModel)]="username"
+        #usernameField="ngModel"
+        required
+        pattern="[A-Za-z0-9._\-]{3,50}"
+        autocomplete="username"
+      />
+    </label>
+    @if (usernameField.invalid && (usernameField.dirty || usernameField.touched)) {
+      <p class="message bad">Username must be 3-50 letters, digits, dots, dashes or underscores.</p>
+    }
+    <app-new-password #newPassword [(password)]="password" />
+    @if (error()) {
+      <p class="message bad" role="alert">{{ error() }}</p>
+    }
+    <button type="submit" [disabled]="form.invalid || !newPassword.valid() || busy()">
+      Create account
+    </button>
+  </form>
+  <p>Already have an account? <a routerLink="/login">Log in</a></p>
+</app-entrance>

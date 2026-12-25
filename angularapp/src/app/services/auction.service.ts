@@ -31,6 +31,11 @@ export class AuctionService {
     return this.http.post<Auction>(`${API_URL}/auction/${auctionId}/cancel`, null);
   }
 
+  /** Once. For every change as it happens, use watch(). */
+  getCurrent(): Observable<CurrentAuction> {
+    return this.http.get<CurrentAuction>(`${API_URL}/auction/current`);
+  }
+
   getById(auctionId: number): Observable<Auction> {
     return this.http.get<Auction>(`${API_URL}/auction/${auctionId}`);
   }
