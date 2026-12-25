@@ -36,10 +36,18 @@ public class PlayerServiceImpl implements PlayerService {
     @Override
     @Transactional
     public PlayerResponse addPlayer(PlayerRequest request) {
-        Player player = playerRepo.save(
-                new Player(request.name(), request.age(), request.category(), request.biddingPrice(), request.overseas()));
+        return addPlayers(List.of(request)).get(0);
+    }
+
+    @Override
+    @Transactional
+    public List<PlayerResponse> addPlayers(List<PlayerRequest> requests) {
+        List<Player> players = playerRepo.saveAll(requests.stream()
+                .map(request -> new Player(request.name(), request.age(), request.category(), request.biddingPrice(),
+                        request.overseas()))
+                .toList());
         events.publishEvent(new AuctionChangedEvent());
-        return PlayerResponse.of(player);
+        return players.stream().map(PlayerResponse::of).toList();
     }
 
     @Override

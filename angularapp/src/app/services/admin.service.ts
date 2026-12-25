@@ -46,6 +46,11 @@ export class AdminService {
       : this.http.put<Player>(`${API_URL}/player/${id}`, player);
   }
 
+  /** Adds all of them, or none when something is wrong. */
+  importPlayers(players: PlayerDetails[]): Observable<Player[]> {
+    return this.http.post<Player[]>(`${API_URL}/player/import`, { players });
+  }
+
   deletePlayer(id: number): Observable<void> {
     return this.http.delete<void>(`${API_URL}/player/${id}`);
   }
