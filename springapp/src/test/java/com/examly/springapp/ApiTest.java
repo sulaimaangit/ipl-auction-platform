@@ -77,7 +77,7 @@ abstract class ApiTest {
     @BeforeEach
     void resetDatabase() throws Exception {
         // The auction first, as the live stream reads it first too: otherwise the two can block each other.
-        jdbc.execute("truncate auction, bid, player, users, team restart identity");
+        jdbc.execute("truncate auction, bid, squad_change, player, users, team restart identity");
         admin = tokenForNew(Role.ADMIN);
         organizer = tokenForNew(Role.ORGANIZER);
     }
