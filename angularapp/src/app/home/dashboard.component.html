@@ -1,0 +1,157 @@
+<main>
+  <div class="floodlit">
+    <div class="hero">
+      <section>
+        <h1>Welcome to BidPavilion, {{ displayName(user()) }}</h1>
+        @if (user().role === 'ADMIN') {
+          <p>Add teams and players, give bidders their team, then start the auction.</p>
+        } @else if (user().role === 'ORGANIZER') {
+          <p>Choose a player and start the auction.</p>
+        } @else if (user().teamName) {
+          <p>You are bidding for {{ user().teamName }}.</p>
+        } @else {
+          <p>You can watch auctions right away. To bid, ask an admin to assign you to a team.</p>
+        }
+        <div class="row">
+          <a class="button lamp" routerLink="/auction">
+            {{ live() ? 'Join the live auction' : 'Go to the auction' }}
+          </a>
+          @if (user().role === 'ADMIN') {
+            <a class="button quiet" routerLink="/admin">Set up teams and players</a>
+          } @else if (user().role === 'ORGANIZER') {
+            <a class="button quiet" routerLink="/organizer">Manage squads</a>
+          } @else if (user().teamName) {
+            <a class="button quiet" routerLink="/my-team">See my squad</a>
+          }
+        </div>
+      </section>
+
+      @if (loaded()) {
+        <section class="now">
+          @if (auction(); as auction) {
+            <p class="status" [class.live]="live()">{{ live() ? 'Live now' : 'Last player' }}</p>
+            <h2>{{ auction.player.name }}</h2>
+            <app-price-board [amount]="auction.currentPrice ?? auction.startingPrice" />
+            <p class="result">
+              @if (auction.highestTeamName; as team) {
+                <app-crest [name]="team" [teamId]="auction.highestTeamId" />
+              }
+              @switch (auction.status) {
+                @case ('LIVE') {
+                  {{
+                    auction.highestTeamName
+                      ? auction.highestTeamName + ' has the highest bid'
+                      : 'No bids yet'
+                  }}
+                }
+                @case ('SOLD') {
+                  Sold to {{ auction.highestTeamName }}
+                }
+                @case ('UNSOLD') {
+                  Nobody bid, so this player can come up again
+                }
+                @case ('CANCELLED') {
+                  Auction cancelled
+                }
+              }
+            </p>
+          } @else {
+            <p class="status">Coming up</p>
+            <h2>The first auction has not started yet</h2>
+          }
+        </section>
+      }
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="page">
+      <p class="message bad" role="alert">{{ error() }}</p>
+    </div>
+  }
+
+  @if (teams(); as teams) {
+    @if (players(); as players) {
+      <dl class="score">
+        <div>
+          <dt>Players sold</dt>
+          <dd>
+            {{ sold().length }} <small>of {{ players.length }}</small>
+          </dd>
+        </div>
+        <div>
+          <dt>Spent so far</dt>
+          <dd>{{ spent() | money: 'short' }}</dd>
+        </div>
+        <div>
+          <dt>Teams</dt>
+          <dd>{{ teams.length }}</dd>
+        </div>
+      </dl>
+
+      <div class="page columns">
+        <section class="panel">
+          <h2>Teams</h2>
+          <ul>
+            @for (team of teams; track team.id) {
+              <li [class.mine]="team.id === user().teamId">
+                <app-crest [name]="team.name" [teamId]="team.id" />
+                <div>
+                  <strong>{{ team.name }}</strong>
+                  <span class="muted">
+                    @if (team.id === user().teamId) {
+                      Your team,
+                    }
+                    {{ team.playerCount === 1 ? '1 player' : team.playerCount + ' players' }}
+                  </span>
+                </div>
+                <app-purse [team]="team" compact />
+              </li>
+            } @empty {
+              <li class="empty">No teams yet.</li>
+            }
+          </ul>
+        </section>
+
+        <div class="side">
+          <section class="panel">
+            <h2>Biggest buys</h2>
+            <ol>
+              @for (player of topBuys(); track player.id) {
+                <li>
+                  <app-crest [name]="player.teamName ?? ''" [teamId]="player.teamId" />
+                  <div>
+                    <strong>{{ player.name }}</strong>
+                    <span class="muted">{{ player.teamName }}</span>
+                  </div>
+                  <strong class="number">{{ player.soldPrice | money: 'short' }}</strong>
+                </li>
+              } @empty {
+                <li class="empty">The most expensive players appear here after the first sale.</li>
+              }
+            </ol>
+          </section>
+
+          <section class="panel">
+            <h2>Still to come</h2>
+            <ul>
+              @for (group of stillToCome(); track group.category) {
+                <li>
+                  <span class="count">{{ group.count }}</span>
+                  <div>
+                    <strong>{{ group.category }}</strong>
+                    <span class="muted">{{ group.names }}</span>
+                  </div>
+                </li>
+              } @empty {
+                <li class="empty">
+                  {{ players.length ? 'Every player has been sold.' : 'No players yet.' }}
+                </li>
+              }
+            </ul>
+          </section>
+        </div>
+      </div>
+    }
+  }
+</main>

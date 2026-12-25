@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.examly.springapp.dto.BudgetRequest;
 import com.examly.springapp.dto.TeamRequest;
 import com.examly.springapp.dto.TeamResponse;
 import com.examly.springapp.service.TeamService;
@@ -32,6 +33,11 @@ public class TeamController {
     @PostMapping
     public TeamResponse addTeam(@Valid @RequestBody TeamRequest request) {
         return teamService.addTeam(request);
+    }
+
+    @PutMapping("/budget")
+    public List<TeamResponse> setBudgetOfAllTeams(@Valid @RequestBody BudgetRequest request) {
+        return teamService.setBudgetOfAllTeams(request.maximumBudget());
     }
 
     @PutMapping("/{teamId}")

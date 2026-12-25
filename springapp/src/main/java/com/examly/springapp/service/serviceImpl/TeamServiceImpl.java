@@ -2,7 +2,9 @@ package com.examly.springapp.service.serviceImpl;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,6 +16,7 @@ import com.examly.springapp.exception.NotFoundException;
 import com.examly.springapp.repository.BidRepo;
 import com.examly.springapp.repository.PlayerRepo;
 import com.examly.springapp.repository.TeamRepo;
+import com.examly.springapp.service.AuctionChangedEvent;
 import com.examly.springapp.service.TeamBudget;
 import com.examly.springapp.service.TeamService;
 
@@ -24,12 +27,15 @@ public class TeamServiceImpl implements TeamService {
     private final PlayerRepo playerRepo;
     private final BidRepo bidRepo;
     private final TeamBudget teamBudget;
+    private final ApplicationEventPublisher events;
 
-    public TeamServiceImpl(TeamRepo teamRepo, PlayerRepo playerRepo, BidRepo bidRepo, TeamBudget teamBudget) {
+    public TeamServiceImpl(TeamRepo teamRepo, PlayerRepo playerRepo, BidRepo bidRepo, TeamBudget teamBudget,
+            ApplicationEventPublisher events) {
         this.teamRepo = teamRepo;
         this.playerRepo = playerRepo;
         this.bidRepo = bidRepo;
         this.teamBudget = teamBudget;
+        this.events = events;
     }
 
     @Override
@@ -51,7 +57,26 @@ public class TeamServiceImpl implements TeamService {
         team.setName(request.name());
         team.setMaximumBudget(request.maximumBudget());
         teamRepo.flush();
+        events.publishEvent(new AuctionChangedEvent());
         return getTeamByTeamID(id);
+    }
+
+    @Override
+    @Transactional
+    public List<TeamResponse> setBudgetOfAllTeams(BigDecimal maximumBudget) {
+        List<Team> teams = teamRepo.findAllForUpdate();
+        String overLimit = teams.stream()
+                .filter(team -> teamBudget.committed(team).compareTo(maximumBudget) > 0)
+                .map(Team::getName)
+                .collect(Collectors.joining(", "));
+        if (!overLimit.isEmpty()) {
+            throw new ConflictException("No budget was changed, because these teams have already committed more than that: "
+                    + overLimit + ".");
+        }
+        teams.forEach(team -> team.setMaximumBudget(maximumBudget));
+        teamRepo.flush();
+        events.publishEvent(new AuctionChangedEvent());
+        return teamRepo.findSummaries();
     }
 
     @Override

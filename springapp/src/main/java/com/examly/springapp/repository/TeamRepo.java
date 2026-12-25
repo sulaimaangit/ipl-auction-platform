@@ -30,4 +30,9 @@ public interface TeamRepo extends JpaRepository<Team, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select t from Team t where t.id = :id")
     Optional<Team> findByIdForUpdate(Long id);
+
+    /** Always in the same order, so that two of these at once cannot block each other forever. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select t from Team t order by t.id")
+    List<Team> findAllForUpdate();
 }

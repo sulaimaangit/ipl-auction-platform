@@ -1,7 +1,12 @@
 <section class="panel">
   <div class="panel-head">
     <h2>Teams</h2>
-    <button type="button" (click)="add()">Add team</button>
+    <div class="row">
+      @if (teams().length) {
+        <button type="button" class="secondary" (click)="budgets.open()">Set budget for all</button>
+      }
+      <button type="button" (click)="add()">Add team</button>
+    </div>
   </div>
   @if (error()) {
     <p class="message bad" role="alert">{{ error() }}</p>
@@ -53,16 +58,20 @@
       <input name="teamName" [(ngModel)]="name" required maxlength="100" autocomplete="off" />
     </label>
     <label>
-      Budget (₹)
+      Budget, in crore (₹)
       <input
-        name="maximumBudget"
+        name="crore"
         type="number"
-        [(ngModel)]="maximumBudget"
+        [(ngModel)]="crore"
         required
-        min="1"
+        min="0.0000001"
+        max="99999"
         step="any"
       />
     </label>
+    @if (maximumBudget()) {
+      <p class="muted">That is {{ maximumBudget() | money }}.</p>
+    }
     @if (formError()) {
       <p class="message bad" role="alert">{{ formError() }}</p>
     }
@@ -74,3 +83,5 @@
     </div>
   </form>
 </dialog>
+
+<app-budget-dialog #budgets [teams]="teams()" (changed)="changed.emit()" />

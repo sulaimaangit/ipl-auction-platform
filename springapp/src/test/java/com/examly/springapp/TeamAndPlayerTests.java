@@ -1,8 +1,10 @@
 package com.examly.springapp;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -127,6 +129,33 @@ class TeamAndPlayerTests extends ApiTest {
         assign(team, createPlayer("Virat", 600));
         put(admin, "/api/team/" + team, "{\"name\":\"RCB\",\"maximumBudget\":599}").andExpect(status().isConflict());
         put(admin, "/api/team/" + team, "{\"name\":\"RCB\",\"maximumBudget\":600}").andExpect(status().isOk());
+    }
+
+    @Test
+    void adminsSetTheBudgetOfAllTeamsAtOnce() throws Exception {
+        long rcb = createTeam("RCB", 1000);
+        createTeam("CSK", 5000);
+        assign(rcb, createPlayer("Virat", 600));
+
+        put(organizer, "/api/team/budget", "{\"maximumBudget\":3000}").andExpect(status().isForbidden());
+        put(admin, "/api/team/budget", "{\"maximumBudget\":0}").andExpect(status().isBadRequest());
+        put(admin, "/api/team/budget", "{\"maximumBudget\":3000}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].maximumBudget", contains(3000.0, 3000.0)))
+                .andExpect(jsonPath("$[*].remainingBudget", contains(3000.0, 2400.0)));
+    }
+
+    @Test
+    void noBudgetChangesWhenOneTeamHasAlreadySpentMore() throws Exception {
+        long rcb = createTeam("RCB", 1000);
+        createTeam("CSK", 5000);
+        assign(rcb, createPlayer("Virat", 600));
+
+        put(admin, "/api/team/budget", "{\"maximumBudget\":599}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("RCB")))
+                .andExpect(jsonPath("$.detail").value(not(containsString("CSK"))));
+        get(admin, "/api/team").andExpect(jsonPath("$[*].maximumBudget", contains(5000.0, 1000.0)));
     }
 
     @Test
