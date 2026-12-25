@@ -187,6 +187,20 @@ describe('AuctionComponent', () => {
     expect(button('Bid ₹1,000')?.disabled).toBe(false);
   });
 
+  it('fetches the budgets again after a lost connection, even when there are new bids', async () => {
+    open('BIDDER', RCB.id);
+    await receive({});
+    updates.next(null);
+    getTeams.mockClear();
+    const firstBid = { teamName: 'CSK', amount: 1000, placedAt: LIVE.startedAt };
+    await receive({ bids: [firstBid] });
+    expect(getTeams).toHaveBeenCalledOnce();
+
+    // An ordinary bid does not change any budget.
+    await receive({ bids: [{ ...firstBid, amount: 1100 }, firstBid] });
+    expect(getTeams).toHaveBeenCalledOnce();
+  });
+
   it('tells bidders without a team what to do', async () => {
     open('BIDDER');
     await receive({});
