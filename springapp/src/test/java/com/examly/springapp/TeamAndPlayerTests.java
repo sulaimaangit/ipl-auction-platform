@@ -80,6 +80,23 @@ class TeamAndPlayerTests extends ApiTest {
     }
 
     @Test
+    void manyPlayersCanBeAddedAtOnceButOnlyIfAllAreValid() throws Exception {
+        String virat = player("Virat", 32, "Batsman", 100);
+        String nameless = player("", 32, "Batsman", 100);
+
+        post(organizer, "/api/player/import", "{\"players\":[" + virat + "]}").andExpect(status().isForbidden());
+        post(admin, "/api/player/import", "{\"players\":[]}").andExpect(status().isBadRequest());
+        post(admin, "/api/player/import", "{\"players\":[" + virat + "," + nameless + "]}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value(containsString("players[1].name")));
+        get(admin, "/api/player").andExpect(jsonPath("$", hasSize(0)));
+
+        post(admin, "/api/player/import", "{\"players\":[" + virat + "," + player("Bumrah", 30, "Bowler", 200) + "]}")
+                .andExpect(status().isCreated());
+        get(admin, "/api/player").andExpect(jsonPath("$[*].name", contains("Virat", "Bumrah")));
+    }
+
+    @Test
     void assigningAPlayerSpendsTheirBasePrice() throws Exception {
         long team = createTeam("RCB", 1000);
         long player = createPlayer("Virat", 600);

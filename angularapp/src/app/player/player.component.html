@@ -1,7 +1,10 @@
 <section class="panel">
   <div class="panel-head">
     <h2>Players</h2>
-    <button type="button" (click)="add()">Add player</button>
+    <div class="row">
+      <button type="button" class="secondary" (click)="importer.open()">Import from a file</button>
+      <button type="button" (click)="add()">Add player</button>
+    </div>
   </div>
   @if (error()) {
     <p class="message bad" role="alert">{{ error() }}</p>
@@ -68,7 +71,7 @@
       </table>
     </div>
   } @else {
-    <p class="empty">No players yet. Add everyone who will be up for auction.</p>
+    <p class="empty">No players yet. Add them one by one, or import a list you made in Excel.</p>
   }
 </section>
 
@@ -125,3 +128,5 @@
     </div>
   </form>
 </dialog>
+
+<app-import-dialog #importer [players]="players()" (changed)="changed.emit()" />

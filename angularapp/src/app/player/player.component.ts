@@ -17,10 +17,11 @@ import { ConfirmService } from '../shared/confirm.service';
 import { CrestComponent } from '../shared/crest.component';
 import { LAKH, MoneyPipe } from '../shared/money';
 import { NoticeService } from '../shared/notice.service';
+import { ImportDialogComponent } from './import-dialog.component';
 
 @Component({
   selector: 'app-player',
-  imports: [FormsModule, MoneyPipe, CrestComponent],
+  imports: [FormsModule, MoneyPipe, CrestComponent, ImportDialogComponent],
   templateUrl: './player.component.html',
 })
 export class PlayerComponent {

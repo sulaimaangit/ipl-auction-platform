@@ -22,15 +22,17 @@ const VIRAT: Player = {
 describe('PlayerComponent', () => {
   let fixture: ComponentFixture<PlayerComponent>;
   const savePlayer = vi.fn();
+  const importPlayers = vi.fn();
 
   beforeEach(async () => {
     // jsdom does not have these yet.
     HTMLDialogElement.prototype.showModal = vi.fn();
     HTMLDialogElement.prototype.close = vi.fn();
+    importPlayers.mockReset().mockReturnValue(of([]));
     savePlayer.mockReset().mockReturnValue(of(VIRAT));
     TestBed.configureTestingModule({
       providers: [
-        { provide: AdminService, useValue: { savePlayer } },
+        { provide: AdminService, useValue: { savePlayer, importPlayers } },
         { provide: ConfirmService, useValue: { ask: vi.fn() } },
       ],
     });
@@ -62,6 +64,34 @@ describe('PlayerComponent', () => {
       category: 'Batsman',
       biddingPrice: 3_050_000,
       overseas: false,
+    });
+  });
+
+  describe('importing a file', () => {
+    async function choose(text: string): Promise<void> {
+      const field = input('file');
+      const file = { arrayBuffer: async () => new TextEncoder().encode(text).buffer };
+      Object.defineProperty(field, 'files', { value: [file], configurable: true });
+      field.dispatchEvent(new Event('change'));
+      await vi.waitFor(() => expect(page().textContent).toMatch(/Import \d|Nothing can be/));
+    }
+
+    it('shows what will be added, then adds it', async () => {
+      await click('Import from a file');
+      await choose('Name,Category,Age,Base price (lakh)\nSiraj,Bowler,30,50\nVirat,Batsman,36,200');
+      expect(page().textContent).toContain('so left out: Virat');
+      await click('Import 1 player');
+      expect(importPlayers).toHaveBeenCalledWith([
+        { name: 'Siraj', category: 'Bowler', age: 30, biddingPrice: 5_000_000, overseas: false },
+      ]);
+    });
+
+    it('adds nothing while there are problems', async () => {
+      await click('Import from a file');
+      await choose('Name,Category,Age,Base price (lakh)\nSiraj,Bowler,30,50\nFaf,Batsman,9,200');
+      expect(page().textContent).toContain('Row 3: the age of Faf');
+      await click('Import');
+      expect(importPlayers).not.toHaveBeenCalled();
     });
   });
 });
