@@ -57,6 +57,9 @@ public class AuctionStream {
     @TransactionalEventListener
     void onAuctionChanged(AuctionChangedEvent event) {
         submit(() -> {
+            if (connections.isEmpty()) {
+                return;
+            }
             CurrentAuctionResponse current = auctionService.getCurrent();
             connections.forEach(connection -> send(connection, message(current)));
         });

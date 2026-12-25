@@ -75,10 +75,10 @@ class AuctionTests extends ApiTest {
         bid(rcbBidder, auction, 1200).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value(containsString("already has the highest bid")));
         bid(cskBidder, auction, 1050).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value(containsString("1100.00")));
+                .andExpect(jsonPath("$.detail").value(containsString("₹1,100.")));
         bid(cskBidder, auction, 1450).andExpect(status().isCreated());
         bid(rcbBidder, auction, 1550).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value(containsString("1500.00 left")));
+                .andExpect(jsonPath("$.detail").value(containsString("₹1,500 left")));
         bid(rcbBidder, 999, 1000).andExpect(status().isNotFound());
     }
 

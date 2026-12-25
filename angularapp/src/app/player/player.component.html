@@ -93,16 +93,20 @@
       <input name="playerAge" type="number" [(ngModel)]="age" required min="10" max="70" />
     </label>
     <label>
-      Base price (₹)
+      Base price, in lakh (₹)
       <input
-        name="playerBiddingPrice"
+        name="playerLakh"
         type="number"
-        [(ngModel)]="biddingPrice"
+        [(ngModel)]="lakh"
         required
-        min="1"
+        min="0.00001"
+        max="9999999"
         step="any"
       />
     </label>
+    @if (biddingPrice()) {
+      <p class="muted">That is {{ biddingPrice() | money }}.</p>
+    }
     @if (formError()) {
       <p class="message bad" role="alert">{{ formError() }}</p>
     }

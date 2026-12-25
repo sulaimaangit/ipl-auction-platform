@@ -40,6 +40,19 @@ class TeamAndPlayerTests extends ApiTest {
     }
 
     @Test
+    void teamNamesAreUniqueIgnoringCase() throws Exception {
+        long rcb = createTeam("RCB", 1000);
+        long csk = createTeam("CSK", 1000);
+        String taken = "There is already a team called rcb.";
+
+        post(admin, "/api/team", "{\"name\":\" rcb \",\"maximumBudget\":1000}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(taken));
+        put(admin, "/api/team/" + csk, "{\"name\":\"rcb\",\"maximumBudget\":1000}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(taken));
+        put(admin, "/api/team/" + rcb, "{\"name\":\"Rcb\",\"maximumBudget\":1000}").andExpect(status().isOk());
+    }
+
+    @Test
     void playersCanBeCreatedChangedAndDeleted() throws Exception {
         long id = createPlayer("Virat", 10000);
         put(admin, "/api/player/" + id, player("Kohli", 33, "Batsman", 12000))
@@ -87,7 +100,7 @@ class TeamAndPlayerTests extends ApiTest {
         long team = createTeam("RCB", 1000);
         assign(team, createPlayer("Virat", 600)).andExpect(status().isCreated());
         assign(team, createPlayer("Faf", 401)).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value(containsString("400.00")));
+                .andExpect(jsonPath("$.detail").value(containsString("RCB only has ₹400 left")));
         assign(team, createPlayer("Siraj", 400)).andExpect(status().isCreated());
     }
 

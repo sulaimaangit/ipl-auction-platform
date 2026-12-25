@@ -92,4 +92,5 @@ The backend tests start their own temporary PostgreSQL, so they need no setup an
 ## Changing the database
 
 Tables are defined by the scripts in `springapp/src/main/resources/db/migration`, which run in order at startup.
-To change a table, add a new script such as `V2__add_player_country.sql`. Never edit one that has already run.
+To change a table, add a new script with the next number, such as `V8__add_player_photo.sql`. Never edit one that has
+already run.

@@ -3,7 +3,7 @@ import { Pipe, PipeTransform } from '@angular/core';
 /** Every amount in the app goes through here, so the currency is changed in one place. */
 const RUPEES = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 
-const LAKH = 100_000;
+export const LAKH = 100_000;
 export const CRORE = 100 * LAKH;
 
 export function formatMoney(amount: number): string {
