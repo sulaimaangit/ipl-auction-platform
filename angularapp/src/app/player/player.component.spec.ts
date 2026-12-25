@@ -12,6 +12,7 @@ const VIRAT: Player = {
   age: 32,
   category: 'Batsman',
   biddingPrice: 20_000_000,
+  overseas: false,
   sold: false,
   soldPrice: null,
   teamId: null,
@@ -60,6 +61,7 @@ describe('PlayerComponent', () => {
       age: 32,
       category: 'Batsman',
       biddingPrice: 3_050_000,
+      overseas: false,
     });
   });
 });

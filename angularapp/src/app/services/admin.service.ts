@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { Player, PlayerDetails } from '../../models/player.model';
-import { Team, TeamDetails } from '../../models/team.model';
+import { SquadLimits, Team, TeamDetails } from '../../models/team.model';
 import { Role, User, UserDetails } from '../../models/user.model';
 import { API_URL } from '../api';
 
@@ -13,6 +13,10 @@ export class AdminService {
 
   getTeams(): Observable<Team[]> {
     return this.http.get<Team[]>(`${API_URL}/team`);
+  }
+
+  getSquadLimits(): Observable<SquadLimits> {
+    return this.http.get<SquadLimits>(`${API_URL}/team/limits`);
   }
 
   /** Creates the team when there is no id yet. */

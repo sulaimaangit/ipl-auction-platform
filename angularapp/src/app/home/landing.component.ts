@@ -22,6 +22,7 @@ export class LandingComponent {
     spent: 125_000_000,
     remainingBudget: 275_000_000,
     playerCount: 5,
+    overseasCount: 1,
   };
   protected readonly exampleSquad = [
     { category: 'Batsman', players: 2 },

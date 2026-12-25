@@ -192,6 +192,23 @@ class TeamAndPlayerTests extends ApiTest {
     }
 
     @Test
+    void squadsHaveAMaximumSize() throws Exception {
+        long team = createTeam("RCB", 1000);
+        assign(team, createPlayer("A", 100)).andExpect(status().isCreated());
+        assign(team, createOverseasPlayer("B", 100)).andExpect(status().isCreated());
+        assign(team, createOverseasPlayer("C", 100)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("RCB cannot have more than 1 overseas players."));
+        assign(team, createPlayer("D", 100)).andExpect(status().isCreated());
+        assign(team, createPlayer("E", 100)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("RCB cannot have more than 3 players."));
+
+        get(organizer, "/api/team/" + team).andExpect(jsonPath("$.playerCount").value(3))
+                .andExpect(jsonPath("$.overseasCount").value(1));
+        get(organizer, "/api/team/limits").andExpect(jsonPath("$.maxPlayers").value(3))
+                .andExpect(jsonPath("$.maxOverseas").value(1));
+    }
+
+    @Test
     void simultaneousPurchasesCannotOverspend() throws Exception {
         long team = createTeam("RCB", 1000);
         List<Long> players = List.of(createPlayer("A", 600), createPlayer("B", 600), createPlayer("C", 600));

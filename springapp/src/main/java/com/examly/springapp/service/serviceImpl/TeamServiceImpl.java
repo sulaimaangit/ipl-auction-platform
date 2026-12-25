@@ -47,7 +47,7 @@ public class TeamServiceImpl implements TeamService {
         }
         Team team = teamRepo.save(new Team(request.name(), request.maximumBudget()));
         events.publishEvent(new AuctionChangedEvent());
-        return new TeamResponse(team.getId(), team.getName(), team.getMaximumBudget(), BigDecimal.ZERO, 0);
+        return new TeamResponse(team.getId(), team.getName(), team.getMaximumBudget(), BigDecimal.ZERO, 0, 0);
     }
 
     @Override
