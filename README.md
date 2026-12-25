@@ -79,7 +79,7 @@ After 5 failed logins within a minute, that username has to wait for the minute 
 Logins are kept per browser tab, so you can try an auction alone: use one tab for the admin and one for each bidder.
 
 An auction lasts 60 seconds, a late bid keeps it open for at least 15 more, and each bid must be at least ₹5 lakh higher
-than the last. Change this under `app.auction` in `springapp/src/main/resources/application.properties`.
+than the last. A team can have 25 players, of whom 8 from overseas. Change this under `app.auction` and `app.squad` in `springapp/src/main/resources/application.properties`.
 
 Amounts are shown in rupees. The currency is set in one place, `angularapp/src/app/shared/money.ts`.
 

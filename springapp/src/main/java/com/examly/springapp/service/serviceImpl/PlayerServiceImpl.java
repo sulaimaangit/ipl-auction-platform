@@ -33,7 +33,7 @@ public class PlayerServiceImpl implements PlayerService {
     @Transactional
     public PlayerResponse addPlayer(PlayerRequest request) {
         Player player = playerRepo.save(
-                new Player(request.name(), request.age(), request.category(), request.biddingPrice()));
+                new Player(request.name(), request.age(), request.category(), request.biddingPrice(), request.overseas()));
         events.publishEvent(new AuctionChangedEvent());
         return PlayerResponse.of(player);
     }
@@ -42,7 +42,7 @@ public class PlayerServiceImpl implements PlayerService {
     @Transactional
     public PlayerResponse updatePlayer(PlayerRequest request, Long playerId) {
         Player player = playerRepo.findByIdForUpdate(playerId).orElseThrow(() -> new NotFoundException("Player"));
-        player.update(request.name(), request.age(), request.category(), request.biddingPrice());
+        player.update(request.name(), request.age(), request.category(), request.biddingPrice(), request.overseas());
         events.publishEvent(new AuctionChangedEvent());
         return PlayerResponse.of(player);
     }

@@ -19,6 +19,7 @@ import com.examly.springapp.repository.PlayerRepo;
 import com.examly.springapp.repository.TeamRepo;
 import com.examly.springapp.service.AuctionChangedEvent;
 import com.examly.springapp.service.OrganizerService;
+import com.examly.springapp.service.SquadRules;
 import com.examly.springapp.service.TeamBudget;
 import com.examly.springapp.service.TeamService;
 
@@ -30,15 +31,18 @@ public class OrganizerServiceImpl implements OrganizerService {
     private final AuctionRepo auctionRepo;
     private final TeamService teamService;
     private final TeamBudget teamBudget;
+    private final SquadRules squadRules;
     private final ApplicationEventPublisher events;
 
     public OrganizerServiceImpl(PlayerRepo playerRepo, TeamRepo teamRepo, AuctionRepo auctionRepo,
-            TeamService teamService, TeamBudget teamBudget, ApplicationEventPublisher events) {
+            TeamService teamService, TeamBudget teamBudget, SquadRules squadRules,
+            ApplicationEventPublisher events) {
         this.playerRepo = playerRepo;
         this.teamRepo = teamRepo;
         this.auctionRepo = auctionRepo;
         this.teamService = teamService;
         this.teamBudget = teamBudget;
+        this.squadRules = squadRules;
         this.events = events;
     }
 
@@ -67,6 +71,7 @@ public class OrganizerServiceImpl implements OrganizerService {
             throw new ConflictException(player.getName() + " is being auctioned right now.");
         }
         Team team = teamRepo.findByIdForUpdate(teamId).orElseThrow(() -> new NotFoundException("Team"));
+        squadRules.requireRoomFor(team, player);
         teamBudget.requireCanAfford(team, player.getBiddingPrice());
         player.sellTo(team, player.getBiddingPrice());
         events.publishEvent(new AuctionChangedEvent());

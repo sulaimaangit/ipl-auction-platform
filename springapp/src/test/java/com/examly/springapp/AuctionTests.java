@@ -105,6 +105,21 @@ class AuctionTests extends ApiTest {
     }
 
     @Test
+    void theLeadingBidTakesAPlaceInTheSquad() throws Exception {
+        long rcb = createTeam("RCB", 5000);
+        String bidder = bidderFor(rcb);
+        long second = createOverseasPlayer("Faf", 100);
+        long auction = start(createOverseasPlayer("Maxwell", 1000));
+        bid(bidder, auction, 1000).andExpect(status().isCreated());
+        post(organizer, "/api/organizer/assign-player/" + rcb + "/" + second, null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("overseas")));
+
+        post(organizer, "/api/auction/" + auction + "/close", null).andExpect(status().isOk());
+        bid(bidder, start(second), 100).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("overseas")));
+    }
+
+    @Test
     void onlyOneAuctionRunsAtATime() throws Exception {
         long first = createPlayer("Virat", 1000);
         long second = createPlayer("Faf", 1000);

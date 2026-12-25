@@ -26,6 +26,7 @@ const RCB = {
   spent: 90_000_000,
   remainingBudget: 310_000_000,
   playerCount: 2,
+  overseasCount: 0,
 };
 
 function player(id: number, name: string, category: string, soldPrice: number | null): Player {
@@ -36,6 +37,7 @@ function player(id: number, name: string, category: string, soldPrice: number | 
     category,
     age: 30,
     biddingPrice: id * 1_000_000,
+    overseas: false,
     sold,
     soldPrice,
     teamId: sold ? RCB.id : null,

@@ -27,6 +27,7 @@ const RCB = {
   spent: 0,
   remainingBudget: 5000,
   playerCount: 0,
+  overseasCount: 0,
 };
 
 describe('UsersComponent', () => {

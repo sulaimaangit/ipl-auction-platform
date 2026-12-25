@@ -18,5 +18,11 @@ public record PlayerRequest(
         @Pattern(regexp = "Batsman|Batswomen|Bowler|All-Rounder|Wicket Keeper|Fielder",
                 message = "must be Batsman, Batswomen, Bowler, All-Rounder, Wicket Keeper or Fielder")
         String category,
-        @NotNull @Positive @Digits(integer = 12, fraction = 2) BigDecimal biddingPrice) {
+        @NotNull @Positive @Digits(integer = 12, fraction = 2) BigDecimal biddingPrice,
+        Boolean overseas) {
+
+    /** Leaving it out means no. */
+    public PlayerRequest {
+        overseas = Boolean.TRUE.equals(overseas);
+    }
 }

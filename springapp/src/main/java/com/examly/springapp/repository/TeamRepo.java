@@ -16,7 +16,8 @@ public interface TeamRepo extends JpaRepository<Team, Long> {
 
     String SUMMARY = """
             select new com.examly.springapp.dto.TeamResponse(
-                t.id, t.name, t.maximumBudget, coalesce(sum(p.soldPrice), 0), count(p))
+                t.id, t.name, t.maximumBudget, coalesce(sum(p.soldPrice), 0), count(p),
+                sum(case when p.overseas = true then 1 else 0 end))
             from Team t left join Player p on p.team = t
             """;
 

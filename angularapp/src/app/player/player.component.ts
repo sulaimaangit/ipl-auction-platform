@@ -52,6 +52,7 @@ export class PlayerComponent {
   /** Base prices are usually 20 lakh to 2 crore, so lakh is the easiest to type. */
   protected readonly lakh = signal<number | null>(null);
   protected readonly biddingPrice = computed(() => Math.round((this.lakh() ?? 0) * LAKH));
+  protected readonly overseas = signal(false);
   protected readonly added = signal('');
   protected readonly formError = signal('');
   protected readonly error = signal('');
@@ -68,6 +69,7 @@ export class PlayerComponent {
     this.age.set(player.age);
     this.category.set(player.category);
     this.lakh.set(player.biddingPrice / LAKH);
+    this.overseas.set(player.overseas);
     this.dialog().nativeElement.showModal();
   }
 
@@ -79,7 +81,13 @@ export class PlayerComponent {
     if (age === null || !biddingPrice) {
       return;
     }
-    const player = { name, age, category: this.category(), biddingPrice };
+    const player = {
+      name,
+      age,
+      category: this.category(),
+      biddingPrice,
+      overseas: this.overseas(),
+    };
     this.adminService.savePlayer(id, player).subscribe({
       next: () => {
         this.clearForm();
@@ -121,6 +129,7 @@ export class PlayerComponent {
     this.age.set(null);
     this.category.set('');
     this.lakh.set(null);
+    this.overseas.set(false);
     this.added.set('');
     this.formError.set('');
     // Otherwise the emptied fields are marked as mistakes.

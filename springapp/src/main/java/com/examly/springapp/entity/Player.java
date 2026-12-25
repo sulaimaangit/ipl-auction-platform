@@ -26,6 +26,8 @@ public class Player {
     @Column(precision = 14, scale = 2)
     private BigDecimal biddingPrice;
 
+    private boolean overseas;
+
     private boolean sold;
 
     /** What the team paid; null while the player is unsold. */
@@ -39,15 +41,16 @@ public class Player {
     protected Player() {
     }
 
-    public Player(String name, Integer age, String category, BigDecimal biddingPrice) {
-        update(name, age, category, biddingPrice);
+    public Player(String name, Integer age, String category, BigDecimal biddingPrice, boolean overseas) {
+        update(name, age, category, biddingPrice, overseas);
     }
 
-    public final void update(String name, Integer age, String category, BigDecimal biddingPrice) {
+    public final void update(String name, Integer age, String category, BigDecimal biddingPrice, boolean overseas) {
         this.name = name;
         this.age = age;
         this.category = category;
         this.biddingPrice = biddingPrice;
+        this.overseas = overseas;
     }
 
     public void sellTo(Team team, BigDecimal price) {
@@ -80,6 +83,10 @@ public class Player {
 
     public BigDecimal getBiddingPrice() {
         return biddingPrice;
+    }
+
+    public boolean isOverseas() {
+        return overseas;
     }
 
     public boolean isSold() {

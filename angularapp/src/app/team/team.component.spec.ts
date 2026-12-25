@@ -13,6 +13,7 @@ const RCB = {
   spent: 100_000_000,
   remainingBudget: 400_000_000,
   playerCount: 1,
+  overseasCount: 0,
 };
 
 describe('TeamComponent', () => {

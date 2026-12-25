@@ -32,6 +32,7 @@ import com.examly.springapp.repository.UserRepo;
 import com.examly.springapp.service.AuctionChangedEvent;
 import com.examly.springapp.service.AuctionService;
 import com.examly.springapp.service.Rupees;
+import com.examly.springapp.service.SquadRules;
 import com.examly.springapp.service.TeamBudget;
 
 /**
@@ -49,19 +50,21 @@ public class AuctionServiceImpl implements AuctionService {
     private final TeamRepo teamRepo;
     private final UserRepo userRepo;
     private final TeamBudget teamBudget;
+    private final SquadRules squadRules;
     private final AuctionProperties properties;
     private final ApplicationEventPublisher events;
     private final TransactionTemplate transaction;
 
     public AuctionServiceImpl(AuctionRepo auctionRepo, BidRepo bidRepo, PlayerRepo playerRepo, TeamRepo teamRepo,
-            UserRepo userRepo, TeamBudget teamBudget, AuctionProperties properties, ApplicationEventPublisher events,
-            TransactionTemplate transaction) {
+            UserRepo userRepo, TeamBudget teamBudget, SquadRules squadRules, AuctionProperties properties,
+            ApplicationEventPublisher events, TransactionTemplate transaction) {
         this.auctionRepo = auctionRepo;
         this.bidRepo = bidRepo;
         this.playerRepo = playerRepo;
         this.teamRepo = teamRepo;
         this.userRepo = userRepo;
         this.teamBudget = teamBudget;
+        this.squadRules = squadRules;
         this.properties = properties;
         this.events = events;
         this.transaction = transaction;
@@ -103,6 +106,7 @@ public class AuctionServiceImpl implements AuctionService {
             throw new ConflictException("The next bid must be at least " + Rupees.format(minimum) + ".");
         }
         Team team = teamRepo.findByIdForUpdate(teamId).orElseThrow(() -> new NotFoundException("Team"));
+        squadRules.requireRoomFor(team, auction.getPlayer());
         teamBudget.requireCanAfford(team, amount);
 
         auction.recordBid(team, amount, now, properties.bidExtension());

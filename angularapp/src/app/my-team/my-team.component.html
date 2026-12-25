@@ -32,6 +32,9 @@
                   <tr>
                     <td>
                       <strong>{{ player.name }}</strong>
+                      @if (player.overseas) {
+                        <span class="tag">Overseas</span>
+                      }
                     </td>
                     <td>{{ player.category }}</td>
                     <td class="number wide">{{ player.age }}</td>
@@ -54,6 +57,12 @@
         </section>
         <section class="panel">
           <h2>Squad balance</h2>
+          @if (limits(); as limits) {
+            <p>
+              <strong>{{ team.playerCount }}</strong> of {{ limits.maxPlayers }} players,
+              <strong>{{ team.overseasCount }}</strong> of {{ limits.maxOverseas }} from overseas
+            </p>
+          }
           <dl>
             @for (item of balance(); track item.category) {
               <div [class.muted]="item.count === 0">

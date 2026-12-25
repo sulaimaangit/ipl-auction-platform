@@ -37,6 +37,9 @@
             <tr>
               <td>
                 <strong>{{ player.name }}</strong>
+                @if (player.overseas) {
+                  <span class="tag">Overseas</span>
+                }
               </td>
               <td class="wide">{{ player.category }}</td>
               <td class="number wide">{{ player.age }}</td>
@@ -107,6 +110,10 @@
     @if (biddingPrice()) {
       <p class="muted">That is {{ biddingPrice() | money }}.</p>
     }
+    <label class="check">
+      <input name="playerOverseas" type="checkbox" [(ngModel)]="overseas" />
+      Overseas player
+    </label>
     @if (formError()) {
       <p class="message bad" role="alert">{{ formError() }}</p>
     }

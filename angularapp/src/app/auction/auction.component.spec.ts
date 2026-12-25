@@ -19,6 +19,7 @@ const RCB: Team = {
   spent: 0,
   remainingBudget: 5000,
   playerCount: 0,
+  overseasCount: 0,
 };
 
 const LIVE: Auction = {
@@ -30,6 +31,7 @@ const LIVE: Auction = {
     age: 32,
     category: 'Batsman',
     biddingPrice: 1000,
+    overseas: false,
     sold: false,
     soldPrice: null,
     teamId: null,
@@ -73,7 +75,11 @@ describe('AuctionComponent', () => {
         { provide: AuctionService, useValue: auctionService },
         {
           provide: AdminService,
-          useValue: { getTeams, getPlayers: () => of([LIVE.player]) },
+          useValue: {
+            getTeams,
+            getPlayers: () => of([LIVE.player]),
+            getSquadLimits: () => of({ maxPlayers: 25, maxOverseas: 8 }),
+          },
         },
         provideRouter([]),
         {
@@ -200,6 +206,22 @@ describe('AuctionComponent', () => {
     // An ordinary bid does not change any budget.
     await receive({ bids: [{ ...firstBid, amount: 1100 }, firstBid] });
     expect(getTeams).toHaveBeenCalledOnce();
+  });
+
+  it('does not offer a bid when the squad has no room for the player', async () => {
+    open('BIDDER', RCB.id);
+    getTeams.mockReturnValue(of([{ ...RCB, playerCount: 12, overseasCount: 8 }]));
+    await receive({});
+    expect(button('Bid ₹1,000')).toBeDefined();
+
+    await receive({ id: 11, player: { ...LIVE.player, overseas: true } });
+    expect(text()).toContain('already has 8 overseas players');
+    expect(button('Bid')).toBeUndefined();
+
+    getTeams.mockReturnValue(of([{ ...RCB, playerCount: 25 }]));
+    await receive({ id: 12 });
+    expect(text()).toContain('The squad is full');
+    expect(button('Bid')).toBeUndefined();
   });
 
   it('tells bidders without a team what to do', async () => {

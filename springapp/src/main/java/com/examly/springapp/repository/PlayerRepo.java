@@ -32,6 +32,10 @@ public interface PlayerRepo extends JpaRepository<Player, Long> {
 
     boolean existsByTeamId(Long teamId);
 
+    long countByTeamId(Long teamId);
+
+    long countByTeamIdAndOverseasTrue(Long teamId);
+
     @Query("select coalesce(sum(p.soldPrice), 0) from Player p where p.team.id = :teamId")
     BigDecimal sumSoldPriceByTeam(Long teamId);
 
