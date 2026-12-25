@@ -51,8 +51,11 @@ export class AuthService {
     );
   }
 
+  /** Ends every other login of this user; this tab gets a new one. */
   changePassword(currentPassword: string, newPassword: string): Observable<void> {
-    return this.http.put<void>(`${API_URL}/user/me/password`, { currentPassword, newPassword });
+    return this.http
+      .put<Session>(`${API_URL}/user/me/password`, { currentPassword, newPassword })
+      .pipe(map((session) => this.store(session)));
   }
 
   /** Picks up a role or team that an admin has changed since login. */

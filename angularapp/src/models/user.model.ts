@@ -21,6 +21,8 @@ export interface User extends UserDetails {
   role: Role;
   teamId: number | null;
   teamName: string | null;
+  /** False when an admin has disabled the account. */
+  active: boolean;
 }
 
 export function displayName(user: User): string {

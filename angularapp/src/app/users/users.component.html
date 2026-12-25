@@ -17,6 +17,9 @@
       <li>
         <div class="who">
           <strong>{{ user.username }}</strong>
+          @if (!user.active) {
+            <span class="disabled">Disabled</span>
+          }
           @if (contactDetails(user); as contact) {
             <span class="muted">{{ contact }}</span>
           }
@@ -76,6 +79,40 @@
           <button type="submit">Save changes</button>
         </div>
       </app-user-details-form>
+      @if (!editingSelf()) {
+        <section class="account stack">
+          <h3>Account</h3>
+          @if (settingPassword()) {
+            <form (ngSubmit)="fields.valid() && resetPassword(user)">
+              <app-new-password #fields [(password)]="newPassword">New password</app-new-password>
+              <p class="muted">
+                Tell {{ user.username }} this password. They can change it on their profile page.
+              </p>
+              <div class="dialog-actions">
+                <button type="button" class="secondary" (click)="settingPassword.set(false)">
+                  Go back
+                </button>
+                <button type="submit" [disabled]="!fields.valid()">Set new password</button>
+              </div>
+            </form>
+          } @else {
+            <div class="row">
+              <button type="button" class="secondary small" (click)="settingPassword.set(true)">
+                Set a new password
+              </button>
+              <button type="button" class="secondary small" (click)="setActive(user, !user.active)">
+                {{ user.active ? 'Disable account' : 'Enable account' }}
+              </button>
+              <button type="button" class="danger small" (click)="delete(user)">
+                Delete account
+              </button>
+            </div>
+          }
+          @if (accountError()) {
+            <p class="message bad" role="alert">{{ accountError() }}</p>
+          }
+        </section>
+      }
     </div>
   }
 </dialog>

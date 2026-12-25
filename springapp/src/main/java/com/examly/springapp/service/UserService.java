@@ -26,7 +26,16 @@ public interface UserService {
     /** For admins, on behalf of someone else. */
     UserResponse updateProfile(Long userId, ProfileRequest request);
 
-    void changePassword(String username, PasswordChangeRequest request);
+    /** Ends all other logins of this user; the result is a new one for the browser that asked. */
+    LoginResponse changePassword(String username, PasswordChangeRequest request);
+
+    /** For admins, when someone has forgotten their password. Ends all logins of that user. */
+    void resetPassword(Long userId, String newPassword, String adminUsername);
+
+    UserResponse setActive(Long userId, boolean active, String adminUsername);
+
+    /** Only for users who never placed a bid; the others can be disabled. */
+    void deleteUser(Long userId, String adminUsername);
 
     UserResponse updateAccess(Long userId, UserAccessRequest request);
 }

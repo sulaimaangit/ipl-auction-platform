@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -19,6 +20,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.web.SecurityFilterChain;
@@ -31,6 +33,9 @@ import jakarta.servlet.DispatcherType;
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
+
+    /** The claim in a login token with {@link User#getLoginVersion()}. */
+    public static final String LOGIN_VERSION = "ver";
 
     private static final String[] STAFF = {"ORGANIZER", "ADMIN"};
 
@@ -55,14 +60,15 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auction/*/bids").hasRole("BIDDER")
                         .requestMatchers("/api/auction/**").hasAnyRole(STAFF)
                         .anyRequest().denyAll())
-                // The role is read from the database on every request, not from the token,
-                // so a change made by an admin applies immediately.
+                // The user is read from the database on every request, not from the token,
+                // so a new role, a disabled account or a new password applies immediately.
                 .oauth2ResourceServer(server -> server.jwt(jwt -> jwt.jwtAuthenticationConverter(token ->
                         findUser(userRepo, token.getSubject())
+                                .filter(user -> user.isActive() && isCurrent(token, user))
                                 .map(user -> new JwtAuthenticationToken(token,
                                         List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole())),
                                         user.getUsername()))
-                                .orElseThrow(() -> new InvalidBearerTokenException("Unknown user")))))
+                                .orElseThrow(() -> new InvalidBearerTokenException("No longer valid")))))
                 .build();
     }
 
@@ -72,6 +78,11 @@ public class SecurityConfig {
         } catch (NumberFormatException e) {
             return Optional.empty();
         }
+    }
+
+    /** False when the password has changed since this login. */
+    private static boolean isCurrent(Jwt token, User user) {
+        return token.getClaim(LOGIN_VERSION) instanceof Number version && version.intValue() == user.getLoginVersion();
     }
 
     @Bean
@@ -86,6 +97,7 @@ public class SecurityConfig {
                         .withUsername(user.getUsername())
                         .password(user.getPassword())
                         .roles(user.getRole().name())
+                        .disabled(!user.isActive())
                         .build())
                 .orElseThrow(() -> new UsernameNotFoundException("Unknown user"));
     }
@@ -95,6 +107,13 @@ public class SecurityConfig {
     AuthenticationManager authenticationManager(UserDetailsService users, PasswordEncoder encoder) {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider(users);
         provider.setPasswordEncoder(encoder);
+        // Normally "disabled" comes before the password check, which tells anyone who asks that the account exists.
+        provider.setPreAuthenticationChecks(user -> { });
+        provider.setPostAuthenticationChecks(user -> {
+            if (!user.isEnabled()) {
+                throw new DisabledException("Disabled");
+            }
+        });
         return new ProviderManager(provider);
     }
 }

@@ -62,6 +62,7 @@ describe('AuctionComponent', () => {
       role,
       teamId,
       teamName: null,
+      active: true,
     };
     updates = new Subject();
     auctionService.watch.mockReturnValue(updates);

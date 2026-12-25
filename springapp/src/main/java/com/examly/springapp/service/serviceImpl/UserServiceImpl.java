@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.examly.springapp.configuration.SecurityConfig;
 import com.examly.springapp.dto.LoginRequest;
 import com.examly.springapp.dto.LoginResponse;
 import com.examly.springapp.dto.PasswordChangeRequest;
@@ -31,8 +32,10 @@ import com.examly.springapp.entity.Team;
 import com.examly.springapp.entity.User;
 import com.examly.springapp.exception.ConflictException;
 import com.examly.springapp.exception.NotFoundException;
+import com.examly.springapp.repository.BidRepo;
 import com.examly.springapp.repository.TeamRepo;
 import com.examly.springapp.repository.UserRepo;
+import com.examly.springapp.service.LoginAttempts;
 import com.examly.springapp.service.UserService;
 
 @Service
@@ -43,19 +46,23 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepo userRepo;
     private final TeamRepo teamRepo;
+    private final BidRepo bidRepo;
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtEncoder jwtEncoder;
+    private final LoginAttempts loginAttempts;
     private final Duration tokenLifetime;
 
-    public UserServiceImpl(UserRepo userRepo, TeamRepo teamRepo, PasswordEncoder passwordEncoder,
-            AuthenticationManager authenticationManager, JwtEncoder jwtEncoder,
+    public UserServiceImpl(UserRepo userRepo, TeamRepo teamRepo, BidRepo bidRepo, PasswordEncoder passwordEncoder,
+            AuthenticationManager authenticationManager, JwtEncoder jwtEncoder, LoginAttempts loginAttempts,
             @Value("${app.jwt.lifetime}") Duration tokenLifetime) {
         this.userRepo = userRepo;
         this.teamRepo = teamRepo;
+        this.bidRepo = bidRepo;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtEncoder = jwtEncoder;
+        this.loginAttempts = loginAttempts;
         this.tokenLifetime = tokenLifetime;
     }
 
@@ -71,31 +78,42 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional(readOnly = true)
     public LoginResponse loginUser(LoginRequest request) {
+        loginAttempts.begin(request.username());
         String username = authenticationManager
                 .authenticate(UsernamePasswordAuthenticationToken.unauthenticated(
                         request.username(), request.password()))
                 .getName();
+        loginAttempts.succeeded(request.username());
+        return login(findUser(username));
+    }
 
-        UserResponse user = getUser(username);
+    private LoginResponse login(User user) {
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 // Not the username: that can change, and could then belong to someone else.
-                .subject(user.id().toString())
+                .subject(user.getUserId().toString())
+                .claim(SecurityConfig.LOGIN_VERSION, user.getLoginVersion())
                 .issuedAt(now)
                 .expiresAt(now.plus(tokenLifetime))
                 .build();
         String token = jwtEncoder
                 .encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
                 .getTokenValue();
-        return new LoginResponse(token, user);
+        return new LoginResponse(token, UserResponse.of(user));
     }
 
     @Override
     @Transactional(readOnly = true)
     public UserResponse getUser(String username) {
-        return userRepo.findByUsernameIgnoreCase(username)
-                .map(UserResponse::of)
-                .orElseThrow(() -> new NotFoundException("User"));
+        return UserResponse.of(findUser(username));
+    }
+
+    private User findUser(String username) {
+        return userRepo.findByUsernameIgnoreCase(username).orElseThrow(() -> new NotFoundException("User"));
+    }
+
+    private User findUser(Long userId) {
+        return userRepo.findById(userId).orElseThrow(() -> new NotFoundException("User"));
     }
 
     @Override
@@ -107,13 +125,13 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public UserResponse updateOwnProfile(String username, ProfileRequest request) {
-        return updateProfile(getUser(username).id(), request);
+        return updateProfile(findUser(username).getUserId(), request);
     }
 
     @Override
     @Transactional
     public UserResponse updateProfile(Long userId, ProfileRequest request) {
-        User user = userRepo.findById(userId).orElseThrow(() -> new NotFoundException("User"));
+        User user = findUser(userId);
         if (userRepo.existsByUsernameIgnoreCaseAndUserIdNot(request.username(), userId)) {
             throw new ConflictException("That username is taken.");
         }
@@ -123,13 +141,62 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void changePassword(String username, PasswordChangeRequest request) {
-        User user = userRepo.findByUsernameIgnoreCase(username).orElseThrow(() -> new NotFoundException("User"));
+    public LoginResponse changePassword(String username, PasswordChangeRequest request) {
+        User user = findUser(username);
         if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
             // Not 401: the website would take that as "your login has expired".
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Your current password is not correct.");
         }
-        user.setPassword(hash(request.newPassword()));
+        user.changePassword(hash(request.newPassword()));
+        return login(user);
+    }
+
+    @Override
+    @Transactional
+    public void resetPassword(Long userId, String newPassword, String adminUsername) {
+        User user = findUser(userId);
+        requireSomeoneElse(user, adminUsername, "Change your own password on your profile page.");
+        user.changePassword(hash(newPassword));
+        loginAttempts.succeeded(user.getUsername());
+    }
+
+    @Override
+    @Transactional
+    public UserResponse setActive(Long userId, boolean active, String adminUsername) {
+        User user = findUser(userId);
+        requireSomeoneElse(user, adminUsername, "You cannot disable your own account.");
+        if (!active) {
+            requireAnotherAdmin(user);
+        }
+        user.setActive(active);
+        return UserResponse.of(user);
+    }
+
+    @Override
+    @Transactional
+    public void deleteUser(Long userId, String adminUsername) {
+        User user = findUser(userId);
+        requireSomeoneElse(user, adminUsername, "You cannot delete your own account.");
+        requireAnotherAdmin(user);
+        if (bidRepo.existsByUserUserId(userId)) {
+            throw new ConflictException(user.getUsername()
+                    + " has placed bids, so is part of the auction history. Disable the account instead.");
+        }
+        userRepo.delete(user);
+    }
+
+    private static void requireSomeoneElse(User user, String adminUsername, String message) {
+        if (user.getUsername().equalsIgnoreCase(adminUsername)) {
+            throw new ConflictException(message);
+        }
+    }
+
+    /** There must always be an admin who can log in. */
+    private void requireAnotherAdmin(User user) {
+        List<User> admins = userRepo.findActiveAdminsForUpdate();
+        if (admins.size() == 1 && admins.contains(user)) {
+            throw new ConflictException("This is the only admin. Make someone else an admin first.");
+        }
     }
 
     private String hash(String password) {
@@ -142,9 +209,9 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public UserResponse updateAccess(Long userId, UserAccessRequest request) {
-        User user = userRepo.findById(userId).orElseThrow(() -> new NotFoundException("User"));
-        if (user.getRole() == Role.ADMIN && request.role() != Role.ADMIN && userRepo.countByRole(Role.ADMIN) == 1) {
-            throw new ConflictException("This is the only admin. Make someone else an admin first.");
+        User user = findUser(userId);
+        if (request.role() != Role.ADMIN) {
+            requireAnotherAdmin(user);
         }
         Team team = null;
         if (request.role() == Role.BIDDER && request.teamId() != null) {
